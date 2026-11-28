@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isWeaklyGrounded, formatLoreForPrompt, type RetrievedLore } from './retrieval.js';
+import { isWeaklyGrounded, formatLoreForPrompt, RELEVANCE_THRESHOLD, type RetrievedLore } from './retrieval.js';
 
 // Cobertura nueva (auditoría 2026-08-03, "análisis completo backend/frontend") — solo las dos
 // funciones puras; `retrieveLore` depende de Postgres/pgvector real y queda fuera de alcance de
@@ -51,7 +51,8 @@ describe('isWeaklyGrounded', () => {
   });
 
   it('solo mira el PRIMER fragmento (se asume ya ordenado por distancia)', () => {
-    expect(isWeaklyGrounded([chunk(0.75001)])).toBe(true);
+    expect(isWeaklyGrounded([chunk(RELEVANCE_THRESHOLD + 0.00001), chunk(0.1)])).toBe(true);
+    expect(isWeaklyGrounded([chunk(RELEVANCE_THRESHOLD)])).toBe(false);
   });
 });
 

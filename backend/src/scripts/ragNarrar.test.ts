@@ -7,7 +7,7 @@ const { armarPromptNarrador, FRASE_LORE_AL_FINAL, leerNarracion, MAX_LORE_CHARS,
 const { CONFIG_RAG_POR_DEFECTO } = await import('../lib/ragConfig.js');
 const { loreChunks } = await import('./loreChunks.js');
 const { buildNarrationPrompt } = await import('../services/narrador.js');
-const { formatLoreForPrompt, isWeaklyGrounded } = await import('../services/retrieval.js');
+const { formatLoreForPrompt, isWeaklyGrounded, RELEVANCE_THRESHOLD } = await import('../services/retrieval.js');
 
 const trozo = (title: string, text: string, distance: number) => ({ title, text, distance });
 const largo = 'x'.repeat(700);
@@ -33,9 +33,10 @@ describe('armarPromptNarrador (QA-359)', () => {
     expect(lore).toHaveLength(1);
   });
 
-  it('poco anclado según la distancia del primero (umbral 0,75); sin trozos, también', () => {
-    expect(armarPromptNarrador([trozo('A', 't', 0.75)], 'a').pocoAnclado).toBe(false);
-    expect(armarPromptNarrador([trozo('A', 't', 0.76)], 'a').pocoAnclado).toBe(true);
+  it('poco anclado según la distancia del primero (umbral 0,53, GVE T13); sin trozos, también', () => {
+    expect(RELEVANCE_THRESHOLD).toBe(0.53);
+    expect(armarPromptNarrador([trozo('A', 't', 0.53)], 'a').pocoAnclado).toBe(false);
+    expect(armarPromptNarrador([trozo('A', 't', 0.54)], 'a').pocoAnclado).toBe(true);
     expect(armarPromptNarrador([trozo('A', 't', 0.1), trozo('B', 't', 0.99)], 'a').pocoAnclado).toBe(false);
     expect(armarPromptNarrador([], 'a').pocoAnclado).toBe(true);
     expect(armarPromptNarrador([], 'a').pocoAnclado).toBe(isWeaklyGrounded([]));
@@ -76,7 +77,7 @@ describe('mandos del narrador (QA-360)', () => {
 
   it('sin mandos (o con todos a su valor de siempre), el prompt es el mismo byte a byte', () => {
     expect(armarPromptNarrador(trozos, 'Miro alrededor', {}).prompt).toBe(sin.prompt);
-    expect(armarPromptNarrador(trozos, 'Miro alrededor', { maxLoreChars: MAX_LORE_CHARS, loreAlFinal: false, umbralAnclado: 0.75 })).toEqual(sin);
+    expect(armarPromptNarrador(trozos, 'Miro alrededor', { maxLoreChars: MAX_LORE_CHARS, loreAlFinal: false, umbralAnclado: RELEVANCE_THRESHOLD })).toEqual(sin);
   });
 
   it('--max-lore-chars: solo cambia el lore que entra', () => {

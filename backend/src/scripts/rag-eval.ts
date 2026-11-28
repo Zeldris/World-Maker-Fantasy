@@ -97,7 +97,8 @@ import {
 /// reconstruido de `loreChunks.ts` y embebido aquí, sin plantilla ni prefijo) y no el fragmento entero (la recuperación
 /// no cambia); `--max-lore-chars <n>` cambia el tope de 1400 caracteres del lore; `--lore-al-final` quita el bloque
 /// de su sitio y lo pone justo antes de «ACCIÓN DEL JUGADOR:», con «Usa este lore si es pertinente.» detrás;
-/// `--umbral-anclado <x>` cambia el umbral de distancia (0,75) de `weaklyGrounded`. En `config.narrador`: `lore_trozo` y
+/// `--umbral-anclado <x>` cambia el umbral de distancia de `weaklyGrounded` (por defecto,
+/// `RELEVANCE_THRESHOLD` de retrieval.ts). En `config.narrador`: `lore_trozo` y
 /// `lore_al_final` valen true o null (no usado), `umbral_anclado` el valor o null, y `max_lore_chars` el tope efectivo.
 ///
 /// Tandas (`QA-360`): `--desde <N> [--hasta <M>]` evalúa solo los casos con índice en [N, M) (base 0, `--hasta` excluido; por

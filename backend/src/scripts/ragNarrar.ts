@@ -30,7 +30,7 @@ export interface MandosNarrador {
   maxLoreChars?: number;
   /// N3: el bloque de lore va justo antes de «ACCIÓN DEL JUGADOR:», seguido de «Usa este lore si es pertinente.».
   loreAlFinal?: boolean;
-  /// N4: otro umbral de distancia para `weaklyGrounded` (por defecto 0,75).
+  /// N4: otro umbral de distancia para `weaklyGrounded` (por defecto, `RELEVANCE_THRESHOLD` de retrieval.ts).
   umbralAnclado?: number;
 }
 

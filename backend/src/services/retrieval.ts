@@ -30,9 +30,11 @@ function withQueryTimeout<T>(promise: Promise<T>, timeoutMs: number, label: stri
 }
 
 /// Por debajo de esto consideramos que el fragmento de verdad responde a la consulta. Por
-/// encima, es "lo más parecido que había" pero no necesariamente relevante — no calibrado con
-/// datos, ajustar si en la práctica deja pasar cosas irrelevantes o descarta cosas útiles.
-const RELEVANCE_THRESHOLD = 0.75;
+/// encima, es "lo más parecido que había" pero no necesariamente relevante.
+/// 0,53 desde el GVE T13 (`QA-547`, 2026-11-28): con bge-m3 por defecto (T12, `QA-361`) la escala de la distancia es
+/// otra, y con el 0,75 de nomic-embed-text ya no salía ningún caso poco anclado (0 de 470); 0,53 es el de N4 en T11
+/// (64 de 470, `logs/gve/n1-n4/n4.json`).
+export const RELEVANCE_THRESHOLD = 0.53;
 
 /// RAG del lore de Helek Sirik: embebe la consulta (acción del jugador + resumen del personaje)
 /// y recupera los fragmentos semánticamente más cercanos de LoreChunk vía pgvector. El tamaño de
