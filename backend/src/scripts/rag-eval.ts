@@ -8,9 +8,12 @@ import { fileURLToPath } from 'node:url';
 import { continentForRegion, oppositeContinent } from '../lib/continent.js';
 import type { RetrievedLore } from '../services/retrieval.js';
 import {
-  consultaDelCaso,
-  FORMA_CONSULTA,
+  consultaConModo,
   cortarTramo,
+  formaConsulta,
+  fusionarPartes,
+  modoConsulta,
+  partirPregunta,
   digestDelModelo,
   juntarSalidas,
   puestoDelPrimerEsperado,
@@ -49,7 +52,7 @@ import {
 /// `retrieveLore` y mira en qué puesto sale el primer trozo esperado.
 /// Uso: npm run rag-eval -- [--casos <ruta>[,<ruta>…]] [--k 4] [--json] [--registro <ruta>] [--ignorar-indice]
 ///        [mandos del RAG: --tam-trozo, --solape, --prefijo-consulta, --prefijo-documento, --plantilla, --prefijos-nomic,
-///         --modelo <nombre de Ollama>, --hibrida] [--grabar-cache <ruta.jsonl>] [--sin-red <ruta.jsonl>]
+///         --modelo <nombre de Ollama>, --hibrida, --sin-region, --partir] [--grabar-cache <ruta.jsonl>] [--sin-red <ruta.jsonl>]
 ///
 /// Mandos (`QA-330`, también por variables RAG_*; ver `src/lib/ragConfig.ts`): los mismos que `reindex-lore`. Si no
 /// casan con los que guardó el último reindexado (`World.loreIndice`), sale con 2 diciendo cuáles, salvo con
@@ -101,6 +104,13 @@ import {
 /// defecto, hasta el final), tras cargar y validar todos; el JSON lleva `config.tramo = { desde, hasta, total }` (sin los
 /// mandos, esa clave no existe). `--juntar <salida.json> <parte1.json> <parte2.json> …` une las salidas de las tandas en la
 /// de una corrida entera (sin base ni Ollama; reglas en `juntarSalidas`, `ragEval.ts`).
+///
+/// Forma de la consulta (R9 del GVE; también por RAG_SIN_REGION=1 y RAG_PARTIR=1; sin ellos, todo como siempre; lógica en
+/// `ragEval.ts`): `--sin-region` consulta solo la pregunta, sin « — región» (el filtro de continente sigue igual);
+/// `--partir` parte la pregunta en subpreguntas (`partirPregunta`): con una sola parte, la consulta y el resultado son los
+/// de siempre; con dos o más, cada parte lleva el mismo sufijo, se buscan sus k mejores y se funden con RRF (k 60,
+/// `fusionarPartes`) en k trozos sin repetir. Cada caso lleva `consultas` (los textos embebidos). No admite `--hibrida`
+/// ni `--narrar`. Solo cambia el texto de la consulta: ni el índice ni el filtro de región.
 ///
 /// `--json` (`QA-329`, para el GVE): un solo objeto JSON por stdout (`config`, `indice_hash`, `casos`, `resumen`;
 /// forma en `ragEval.ts`, `salidaJson`; `indice_hash` lo guarda `reindex-lore` en `World.loreIndice`); cualquier otro texto va a stderr.
@@ -195,6 +205,15 @@ if (rutaSinRed && rutaGrabarCache) {
   console.error('--sin-red y --grabar-cache a la vez no tiene sentido: grabar necesita Ollama y la base.');
   process.exit(2);
 }
+
+const modo = modoConsulta(process.argv.slice(2));
+if (modo.partir && (process.argv.includes('--hibrida') || process.env.RAG_BUSQUEDA === 'hibrida' || narrar)) {
+  console.error('--partir no admite --hibrida ni --narrar: solo se mide sobre la búsqueda por vector, sin narrar.');
+  process.exit(2);
+}
+/// Textos de consulta de un caso, antes del prefijo: uno, o uno por subpregunta con `--partir`.
+const consultasDelCaso = (caso: CasoRag): string[] =>
+  modo.partir ? partirPregunta(caso.pregunta).map((pregunta) => consultaConModo({ pregunta, region: caso.region }, modo)) : [consultaConModo(caso, modo)];
 
 let cfg: ConfigRag;
 try {
@@ -303,23 +322,30 @@ try {
   for (const caso of casos) {
     const continente = caso.region ? continentForRegion(caso.region) : null;
     const excludeTags = continente ? [oppositeContinent(continente)] : [];
-    const consulta = consultaDelCaso(caso);
-    let trozos: { title: string; text?: string; distance: number | null }[];
-    if (cacheCongelada) {
+    const consulta = consultaConModo(caso, modo);
+    const partes = consultasDelCaso(caso);
+    const buscar = async (texto: string): Promise<{ title: string; text?: string; distance: number | null }[]> => {
+      if (!cacheCongelada) return retrieveLore!(texto, worldId, k, excludeTags);
       try {
-        trozos = buscarEnMemoria(cacheCongelada, textoConsulta(cfg, consulta), k, excludeTags);
+        return buscarEnMemoria(cacheCongelada, textoConsulta(cfg, texto), k, excludeTags);
       } catch (err) {
         console.error(`${caso.id}: ${err instanceof Error ? err.message : err}`);
         process.exit(2);
       }
-    } else {
-      trozos = await retrieveLore!(consulta, worldId, k, excludeTags);
+    };
+    let trozos: { title: string; text?: string; distance: number | null }[];
+    if (partes.length === 1) trozos = await buscar(consulta);
+    else {
+      const listas: typeof trozos[] = [];
+      for (const parte of partes) listas.push(await buscar(parte));
+      trozos = fusionarPartes(listas, k);
     }
     const puesto = puestoDelPrimerEsperado(
       trozos.map((t) => t.title),
       caso.esperados,
     );
     const resultado: ResultadoCaso = { caso, puesto, consulta, devueltos: trozos.map((t) => ({ title: t.title, distance: t.distance })) };
+    if (modo.partir) resultado.consultas = partes.map((p) => textoConsulta(cfg, p));
     if (banco && ollamaGenerate && env) {
       // Con red, `retrieveLore` devuelve el texto de cada trozo; se queda aparte, `devueltos` no lo lleva.
       let paraPrompt = trozos as RetrievedLore[];
@@ -375,14 +401,14 @@ if (comoJson) {
       modelo: cfg.modelo,
       digest: cacheCongelada ? cacheCongelada.cabecera.digest : await digestDeOllama(env!.ollamaBaseUrl, cfg.modelo),
       busqueda: cfg.busqueda,
-      fusion: cfg.busqueda === 'hibrida' ? `rrf-${RRF_K}` : null,
+      fusion: cfg.busqueda === 'hibrida' || modo.partir ? `rrf-${RRF_K}` : null,
       topK: k,
       trozo: cfg.tamTrozo,
       solapamiento: cfg.solape,
       prefijo_consulta: cfg.prefijoConsulta,
       prefijo_documento: cfg.prefijoDocumento,
       texto_embebido: cfg.plantilla,
-      forma_consulta: FORMA_CONSULTA,
+      forma_consulta: formaConsulta(modo),
       region_filter: 'si el caso trae región, se excluye el lore del continente contrario',
       index: indice,
       index_matches: indice ? diferencias.length === 0 : null,
@@ -491,7 +517,7 @@ async function grabarCache(ruta: string, prisma: Pick<PrismaClient, '$queryRaw'>
     }, Promise.resolve([])));
   const yaEstaban = new Set((existente?.consultas ?? []).map((c) => c.texto));
   const nuevas: CacheRag['consultas'] = [];
-  for (const texto of new Set(casos.map((c) => textoConsulta(cfg, consultaDelCaso(c))))) {
+  for (const texto of new Set(casos.flatMap((c) => consultasDelCaso(c).map((t) => textoConsulta(cfg, t))))) {
     if (!yaEstaban.has(texto)) nuevas.push({ tipo: 'consulta', texto, vector: await embed(texto, cfg.modelo) });
   }
   const cache = ordenarCache(

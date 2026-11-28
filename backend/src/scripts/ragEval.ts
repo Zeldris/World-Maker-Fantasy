@@ -38,6 +38,8 @@ export interface ResultadoCaso {
   devueltos: TrozoDevuelto[];
   /// Texto exacto que se consultó (pregunta, y ` — <región>` si el caso la trae).
   consulta: string;
+  /// Solo con `--partir` (R9 del GVE): los textos que se embebieron, uno por subpregunta (uno solo si no se partió).
+  consultas?: string[];
   /// Solo con `--narrar` (`QA-359`).
   narracion?: NarracionCaso;
 }
@@ -211,6 +213,70 @@ export interface ConfigNarrador {
 
 export const FORMA_CONSULTA = '{pregunta} [— {region}]';
 
+/// Forma de la consulta de una corrida (R9 del GVE). `sinRegion` (`--sin-region`, `RAG_SIN_REGION`): la pregunta sin el
+/// sufijo « — región» (el filtro de continente sigue igual). `partir` (`--partir`, `RAG_PARTIR`): la pregunta se parte en
+/// subpreguntas (`partirPregunta`), cada una con el mismo sufijo, y sus listas se funden con `fusionarPartes`.
+/// Sin los dos, la consulta es la de siempre (`consultaDelCaso`).
+export interface ModoConsulta {
+  sinRegion: boolean;
+  partir: boolean;
+}
+
+const activo = (v: string | undefined) => v !== undefined && v !== '' && v !== '0' && v.toLowerCase() !== 'false';
+
+/// Lee los mandos de la forma de la consulta: el argumento o su variable RAG_* (`1`/`true`; vacío, `0` o `false`, no).
+export function modoConsulta(argv: string[], entorno: NodeJS.ProcessEnv = process.env): ModoConsulta {
+  return {
+    sinRegion: argv.includes('--sin-region') || activo(entorno.RAG_SIN_REGION),
+    partir: argv.includes('--partir') || activo(entorno.RAG_PARTIR),
+  };
+}
+
+/// `config.forma_consulta` de la corrida.
+export function formaConsulta(modo: ModoConsulta): string {
+  const base = modo.sinRegion ? '{pregunta}' : FORMA_CONSULTA;
+  return modo.partir ? `partida: ${base}` : base;
+}
+
+/// Consulta de una pregunta (o subpregunta) según el modo: con el sufijo de región salvo `sinRegion`.
+export function consultaConModo(caso: Pick<CasoRag, 'pregunta' | 'region'>, modo: Pick<ModoConsulta, 'sinRegion'>): string {
+  return modo.sinRegion ? caso.pregunta : consultaDelCaso(caso);
+}
+
+/// Dónde se parte una pregunta (R9): tras «?» y espacio, o en «y»/«and» (con coma delante o sin ella) seguido de una
+/// palabra interrogativa, quizá con «¿» y una preposición delante. `(?![\p{L}\p{N}_])` es el fin de palabra: `\b` de
+/// JavaScript no lo ve tras una letra con tilde («qué»).
+export const PARTIR_PREGUNTA =
+  /(?<=\?)\s+|,?\s+(?:y|and)\s+(?=¿?(?:(?:a|con|de|en|por|para)\s+)?(?:qué|quién|quiénes|cómo|dónde|adónde|cuándo|cuál|cuáles|cuánto|cuánta|cuántos|cuántas|what|who|whom|whose|how|where|when|why|which)(?![\p{L}\p{N}_]))/iu;
+
+/// Subpreguntas de una pregunta (R9): los trozos de `PARTIR_PREGUNTA`, sin los vacíos (tras quitar espacios) y sin
+/// ningún otro retoque. Una pregunta que no se parte da `[pregunta]` tal cual.
+export function partirPregunta(pregunta: string): string[] {
+  const partes = pregunta.split(PARTIR_PREGUNTA).filter((p) => p.trim() !== '');
+  return partes.length > 1 ? partes : [pregunta];
+}
+
+/// Funde las listas de las subpreguntas (R9) con Reciprocal Rank Fusion: cada título suma 1 / (k + puesto) en cada lista
+/// donde sale. Desempate: menor distancia entre las listas y, si sigue, el título (el de `QA-327`, T5). `distance` de
+/// cada devuelto es esa menor distancia. Devuelve `topK` títulos sin repetir.
+export function fusionarPartes(listas: TrozoDevuelto[][], topK: number, k = 60): TrozoDevuelto[] {
+  const acumulado = new Map<string, { puntos: number; distance: number | null }>();
+  for (const lista of listas) {
+    lista.forEach((t, i) => {
+      const previo = acumulado.get(t.title);
+      const distancia =
+        previo === undefined ? t.distance : previo.distance === null ? t.distance : t.distance === null ? previo.distance : Math.min(previo.distance, t.distance);
+      acumulado.set(t.title, { puntos: (previo?.puntos ?? 0) + 1 / (k + i + 1), distance: distancia });
+    });
+  }
+  const dist = (d: number | null) => (d === null ? Infinity : d);
+  return [...acumulado]
+    .map(([title, a]) => ({ title, ...a }))
+    .sort((a, b) => b.puntos - a.puntos || dist(a.distance) - dist(b.distance) || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0))
+    .slice(0, topK)
+    .map(({ title, distance }) => ({ title, distance }));
+}
+
 /// Salida de `rag-eval --json` (`QA-329`, T6 del GVE): un solo objeto con la configuración, la huella del índice
 /// (`sha256:<hex>` o null si el índice no la guarda), cada caso y el resumen.
 /// Id del caso gemelo (mismo `pair_id`, otro idioma) entre `todos`, o null (`QA-331`).
@@ -241,6 +307,7 @@ export function salidaJson(config: ConfigCorrida, indiceHash: string | null, res
       debe_pasar: r.caso.debe_pasar ?? false,
       pregunta: r.caso.pregunta,
       consulta: r.consulta,
+      ...(r.consultas ? { consultas: r.consultas } : {}),
       esperados: r.caso.esperados,
       devueltos: r.devueltos.map((d) => ({ titulo: d.title, distancia: d.distance })),
       puesto: puestoDelPrimerEsperado(r.devueltos.map((d) => d.title), r.caso.esperados),

@@ -2,8 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
+  consultaConModo,
   consultaDelCaso,
   cortarTramo,
+  formaConsulta,
+  fusionarPartes,
+  modoConsulta,
+  partirPregunta,
   juntarSalidas,
   digestDelModelo,
   puestoDelPrimerEsperado,
@@ -214,5 +219,59 @@ describe('validarCasos (QA-328)', () => {
       corta.casos.pop();
       expect(() => juntarSalidas([corta, parte(2, 4)])).toThrow('trae 1 casos y su tramo [0, 2) pide 2');
     });
+  });
+});
+
+describe('forma de la consulta (R9 del GVE)', () => {
+  it('parte en «y qué» y tras «?», pero no en «y comida»', () => {
+    expect(partirPregunta('Le pregunto a Ulkha Ketg quién manda en el Clan Serhu y qué le pasó al Clan Maktor')).toEqual([
+      'Le pregunto a Ulkha Ketg quién manda en el Clan Serhu',
+      'qué le pasó al Clan Maktor',
+    ]);
+    expect(partirPregunta('¿quién es Hagar Kiugh y qué tiene que ver con Gorhorn?')).toEqual(['¿quién es Hagar Kiugh', 'qué tiene que ver con Gorhorn?']);
+    const sola = 'Si quiero armadura pesada y comida, ¿qué me recomiendan buscar aquí?';
+    expect(partirPregunta(sola)).toEqual([sola]);
+    expect(partirPregunta('Who rules here? And what do they eat?')).toEqual(['Who rules here?', 'And what do they eat?']);
+    expect(partirPregunta('Who rules here, and where is the forge')).toEqual(['Who rules here', 'where is the forge']);
+    // Fin de palabra tras la tilde: «y quéseo» no es una interrogativa.
+    expect(partirPregunta('pan y quéseo')).toEqual(['pan y quéseo']);
+  });
+
+  it('sin mandos, la consulta de siempre; con --sin-region, sin sufijo', () => {
+    const c = { pregunta: 'p', region: 'R' };
+    expect(modoConsulta([], {})).toEqual({ sinRegion: false, partir: false });
+    expect(modoConsulta(['--partir'], { RAG_SIN_REGION: '1' })).toEqual({ sinRegion: true, partir: true });
+    expect(modoConsulta([], { RAG_PARTIR: '0', RAG_SIN_REGION: 'false' })).toEqual({ sinRegion: false, partir: false });
+    expect(consultaConModo(c, { sinRegion: false })).toBe(consultaDelCaso(c));
+    expect(consultaConModo(c, { sinRegion: true })).toBe('p');
+    expect(formaConsulta({ sinRegion: false, partir: false })).toBe('{pregunta} [— {region}]');
+    expect(formaConsulta({ sinRegion: true, partir: false })).toBe('{pregunta}');
+    expect(formaConsulta({ sinRegion: false, partir: true })).toBe('partida: {pregunta} [— {region}]');
+  });
+
+  it('fusión RRF: empate de puntos por la menor distancia, y luego por título', () => {
+    const r = fusionarPartes(
+      [
+        [
+          { title: 'A', distance: 0.4 },
+          { title: 'B', distance: 0.5 },
+          { title: 'D', distance: 0.6 },
+        ],
+        [
+          { title: 'B', distance: 0.3 },
+          { title: 'A', distance: 0.45 },
+          { title: 'C', distance: 0.6 },
+        ],
+      ],
+      4,
+    );
+    // A y B empatan (1/61 + 1/62): gana B, con 0,3. C y D empatan (1/63) y con la misma distancia: por título.
+    expect(r).toEqual([
+      { title: 'B', distance: 0.3 },
+      { title: 'A', distance: 0.4 },
+      { title: 'C', distance: 0.6 },
+      { title: 'D', distance: 0.6 },
+    ]);
+    expect(fusionarPartes([[{ title: 'A', distance: 0.1 }], [{ title: 'A', distance: 0.2 }]], 4)).toEqual([{ title: 'A', distance: 0.1 }]);
   });
 });
