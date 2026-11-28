@@ -2934,12 +2934,9 @@ export async function narrateAndPersistTurn(params: NarrateAndPersistParams): Pr
   // (arriba), así que retrieveLore no puede entrar en el mismo Promise.all.
   const continent = regionLocation ? continentForRegion(regionLocation.region) : null;
   const excludeTags: string[] = continent ? [oppositeContinent(continent)] : [];
-  // Bug real (auditoría 2026-07-22): el segundo arreglo de entorno.ts para este mismo bug —
-  // anclar la propia consulta con el nombre de la región real, porque el embedding premia mucho
-  // el solape léxico literal — nunca se aplicó aquí, solo el excludeTags. Este es el camino que
-  // más importa (el comentario de arriba ya lo decía), así que se queda anclado igual que
-  // entorno.ts, sin perder la acción real del jugador como señal de búsqueda.
-  const regionLabel = regionLocation ? `${regionLocation.name}, ${regionLocation.region}` : null;
+  // La consulta es solo la acción, sin « — <lugar>, <región>» (GVE R9, T15, `QA-549`, 2026-11-28): con bge-m3, el
+  // sufijo ya no ayuda (rag-eval: recall@4 de trabajo 0,815 con él, 0,819 sin él; la reserva, igual). El anclaje a la
+  // región (auditoría 2026-07-22) queda en `excludeTags`: el lore del continente contrario sigue fuera.
   // Auditoría de rendimiento 2026-07-28 ("rascar segundos"): en combate, narrador.ts pide
   // explícitamente "1-2 frases, corto y directo... nada de ambientación de relleno" y el
   // CONOCIMIENTO DE FONDO (lore RAG) se ignora en la práctica — pero `retrieveLore` corría igual
@@ -2955,7 +2952,7 @@ export async function narrateAndPersistTurn(params: NarrateAndPersistParams): Pr
   // preferible a colgar la partida entera por un problema de red ajeno a la propia narración.
   const retrieved = enCombate
     ? []
-    : await retrieveLore(regionLabel ? `${action} — ${regionLabel}` : action, worldId, 4, excludeTags).catch((err) => {
+    : await retrieveLore(action, worldId, 4, excludeTags).catch((err) => {
         console.warn(`[retrieveLore] fallo o timeout, continuando sin lore RAG: ${err instanceof Error ? err.message : err}`);
         return [];
       });

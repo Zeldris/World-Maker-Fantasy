@@ -122,7 +122,7 @@ export function validarParejas(casos: Pick<CasoRag, 'id' | 'lang' | 'pair_id' | 
   return errores;
 }
 
-/// Consulta que hace el juego para el caso: la pregunta, y ` — <región>` si la trae (turnResolution.ts).
+/// Consulta del caso con el sufijo ` — <región>` si la trae: la del juego hasta T15 (`QA-549`); hoy, solo con `--con-region`.
 export function consultaDelCaso(caso: Pick<CasoRag, 'pregunta' | 'region'>): string {
   return caso.region ? `${caso.pregunta} — ${caso.region}` : caso.pregunta;
 }
@@ -211,14 +211,18 @@ export interface ConfigNarrador {
   umbral_anclado?: number | null;
 }
 
-export const FORMA_CONSULTA = '{pregunta} [— {region}]';
+/// Forma de la consulta por defecto desde T15 (`QA-549`): solo la pregunta.
+export const FORMA_CONSULTA = '{pregunta}';
+/// La de antes de T15 (`--con-region`): la pregunta y, si el caso trae región, « — región».
+export const FORMA_CONSULTA_CON_REGION = '{pregunta} [— {region}]';
 
-/// Forma de la consulta de una corrida (R9 del GVE). `sinRegion` (`--sin-region`, `RAG_SIN_REGION`): la pregunta sin el
-/// sufijo « — región» (el filtro de continente sigue igual). `partir` (`--partir`, `RAG_PARTIR`): la pregunta se parte en
-/// subpreguntas (`partirPregunta`), cada una con el mismo sufijo, y sus listas se funden con `fusionarPartes`.
-/// Sin los dos, la consulta es la de siempre (`consultaDelCaso`).
+/// Forma de la consulta de una corrida (R9 del GVE). Desde T15 (`QA-549`) la consulta es solo la pregunta, como en el
+/// juego (`turnResolution.ts`); `conRegion` (`--con-region`, `RAG_CON_REGION`) la vuelve a la base anterior, con el
+/// sufijo « — región». El filtro de continente no cambia con ninguno de los dos. `partir` (`--partir`, `RAG_PARTIR`):
+/// la pregunta se parte en subpreguntas (`partirPregunta`), cada una con la misma forma, y sus listas se funden con
+/// `fusionarPartes`. `--sin-region` (`RAG_SIN_REGION`) ya no hace nada: es lo de por defecto (lo usa `logs/gve/r9.sh`).
 export interface ModoConsulta {
-  sinRegion: boolean;
+  conRegion: boolean;
   partir: boolean;
 }
 
@@ -227,20 +231,20 @@ const activo = (v: string | undefined) => v !== undefined && v !== '' && v !== '
 /// Lee los mandos de la forma de la consulta: el argumento o su variable RAG_* (`1`/`true`; vacío, `0` o `false`, no).
 export function modoConsulta(argv: string[], entorno: NodeJS.ProcessEnv = process.env): ModoConsulta {
   return {
-    sinRegion: argv.includes('--sin-region') || activo(entorno.RAG_SIN_REGION),
+    conRegion: argv.includes('--con-region') || activo(entorno.RAG_CON_REGION),
     partir: argv.includes('--partir') || activo(entorno.RAG_PARTIR),
   };
 }
 
 /// `config.forma_consulta` de la corrida.
 export function formaConsulta(modo: ModoConsulta): string {
-  const base = modo.sinRegion ? '{pregunta}' : FORMA_CONSULTA;
+  const base = modo.conRegion ? FORMA_CONSULTA_CON_REGION : FORMA_CONSULTA;
   return modo.partir ? `partida: ${base}` : base;
 }
 
-/// Consulta de una pregunta (o subpregunta) según el modo: con el sufijo de región salvo `sinRegion`.
-export function consultaConModo(caso: Pick<CasoRag, 'pregunta' | 'region'>, modo: Pick<ModoConsulta, 'sinRegion'>): string {
-  return modo.sinRegion ? caso.pregunta : consultaDelCaso(caso);
+/// Consulta de una pregunta (o subpregunta) según el modo: la pregunta, o con el sufijo de región con `conRegion`.
+export function consultaConModo(caso: Pick<CasoRag, 'pregunta' | 'region'>, modo: Pick<ModoConsulta, 'conRegion'>): string {
+  return modo.conRegion ? consultaDelCaso(caso) : caso.pregunta;
 }
 
 /// Dónde se parte una pregunta (R9): tras «?» y espacio, o en «y»/«and» (con coma delante o sin ella) seguido de una

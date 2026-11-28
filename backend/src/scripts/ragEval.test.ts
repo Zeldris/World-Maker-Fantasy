@@ -237,16 +237,21 @@ describe('forma de la consulta (R9 del GVE)', () => {
     expect(partirPregunta('pan y quéseo')).toEqual(['pan y quéseo']);
   });
 
-  it('sin mandos, la consulta de siempre; con --sin-region, sin sufijo', () => {
+  it('sin mandos, solo la pregunta (T15); con --con-region, con el sufijo de antes', () => {
     const c = { pregunta: 'p', region: 'R' };
-    expect(modoConsulta([], {})).toEqual({ sinRegion: false, partir: false });
-    expect(modoConsulta(['--partir'], { RAG_SIN_REGION: '1' })).toEqual({ sinRegion: true, partir: true });
-    expect(modoConsulta([], { RAG_PARTIR: '0', RAG_SIN_REGION: 'false' })).toEqual({ sinRegion: false, partir: false });
-    expect(consultaConModo(c, { sinRegion: false })).toBe(consultaDelCaso(c));
-    expect(consultaConModo(c, { sinRegion: true })).toBe('p');
-    expect(formaConsulta({ sinRegion: false, partir: false })).toBe('{pregunta} [— {region}]');
-    expect(formaConsulta({ sinRegion: true, partir: false })).toBe('{pregunta}');
-    expect(formaConsulta({ sinRegion: false, partir: true })).toBe('partida: {pregunta} [— {region}]');
+    expect(modoConsulta([], {})).toEqual({ conRegion: false, partir: false });
+    // --sin-region ya no hace nada: es lo de por defecto.
+    expect(modoConsulta(['--sin-region'], { RAG_SIN_REGION: '1' })).toEqual({ conRegion: false, partir: false });
+    expect(modoConsulta(['--partir'], { RAG_CON_REGION: '1' })).toEqual({ conRegion: true, partir: true });
+    expect(modoConsulta(['--con-region'], {})).toEqual({ conRegion: true, partir: false });
+    expect(modoConsulta([], { RAG_PARTIR: '0', RAG_CON_REGION: 'false' })).toEqual({ conRegion: false, partir: false });
+    expect(consultaConModo(c, { conRegion: false })).toBe('p');
+    expect(consultaConModo(c, { conRegion: true })).toBe(consultaDelCaso(c));
+    expect(consultaConModo(c, { conRegion: true })).toBe('p — R');
+    expect(formaConsulta({ conRegion: false, partir: false })).toBe('{pregunta}');
+    expect(formaConsulta({ conRegion: true, partir: false })).toBe('{pregunta} [— {region}]');
+    expect(formaConsulta({ conRegion: false, partir: true })).toBe('partida: {pregunta}');
+    expect(formaConsulta({ conRegion: true, partir: true })).toBe('partida: {pregunta} [— {region}]');
   });
 
   it('fusión RRF: empate de puntos por la menor distancia, y luego por título', () => {

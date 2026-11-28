@@ -52,7 +52,7 @@ import {
 /// `retrieveLore` y mira en qué puesto sale el primer trozo esperado.
 /// Uso: npm run rag-eval -- [--casos <ruta>[,<ruta>…]] [--k 4] [--json] [--registro <ruta>] [--ignorar-indice]
 ///        [mandos del RAG: --tam-trozo, --solape, --prefijo-consulta, --prefijo-documento, --plantilla, --prefijos-nomic,
-///         --modelo <nombre de Ollama>, --hibrida, --sin-region, --partir] [--grabar-cache <ruta.jsonl>] [--sin-red <ruta.jsonl>]
+///         --modelo <nombre de Ollama>, --hibrida, --con-region, --partir] [--grabar-cache <ruta.jsonl>] [--sin-red <ruta.jsonl>]
 ///
 /// Mandos (`QA-330`, también por variables RAG_*; ver `src/lib/ragConfig.ts`): los mismos que `reindex-lore`. Si no
 /// casan con los que guardó el último reindexado (`World.loreIndice`), sale con 2 diciendo cuáles, salvo con
@@ -60,8 +60,8 @@ import {
 /// `--hibrida` (`QA-351`) no es del índice: no se compara, pero pide que el índice tenga texto completo (sale con 2 si no).
 ///
 /// Llama a `retrieveLore` como el juego (turnResolution.ts): k=4 por defecto, y si el caso trae el campo
-/// opcional `region` (p. ej. "La Cicatriz de Cristal"), la consulta lleva el sufijo ` — <región>` y se
-/// excluye el lore del continente contrario (`excludeTags`), igual que en un turno real.
+/// opcional `region` (p. ej. "La Cicatriz de Cristal"), se excluye el lore del continente contrario (`excludeTags`),
+/// igual que en un turno real. La consulta es solo la pregunta, como en el juego desde T15 (`QA-549`).
 /// No escribe en el registro del juego: se anula `IA_REGISTRO` salvo que se pase `--registro <ruta>`.
 ///
 /// IDENTIFICADOR DE TROZO (`esperados`): el TÍTULO del trozo tal como está en `loreChunks.ts`
@@ -106,10 +106,11 @@ import {
 /// mandos, esa clave no existe). `--juntar <salida.json> <parte1.json> <parte2.json> …` une las salidas de las tandas en la
 /// de una corrida entera (sin base ni Ollama; reglas en `juntarSalidas`, `ragEval.ts`).
 ///
-/// Forma de la consulta (R9 del GVE; también por RAG_SIN_REGION=1 y RAG_PARTIR=1; sin ellos, todo como siempre; lógica en
-/// `ragEval.ts`): `--sin-region` consulta solo la pregunta, sin « — región» (el filtro de continente sigue igual);
-/// `--partir` parte la pregunta en subpreguntas (`partirPregunta`): con una sola parte, la consulta y el resultado son los
-/// de siempre; con dos o más, cada parte lleva el mismo sufijo, se buscan sus k mejores y se funden con RRF (k 60,
+/// Forma de la consulta (R9 y T15 del GVE; lógica en `ragEval.ts`): sin mandos, solo la pregunta (como el juego);
+/// `--con-region` (o RAG_CON_REGION=1) le añade « — región», la base de antes de T15 (el filtro de continente sigue
+/// igual con o sin él); `--sin-region` ya no hace nada (es lo de por defecto). `--partir` (o RAG_PARTIR=1) parte la
+/// pregunta en subpreguntas (`partirPregunta`): con una sola parte, la consulta y el resultado son los de sin
+/// `--partir`; con dos o más, cada parte con la misma forma, se buscan sus k mejores y se funden con RRF (k 60,
 /// `fusionarPartes`) en k trozos sin repetir. Cada caso lleva `consultas` (los textos embebidos). No admite `--hibrida`
 /// ni `--narrar`. Solo cambia el texto de la consulta: ni el índice ni el filtro de región.
 ///
