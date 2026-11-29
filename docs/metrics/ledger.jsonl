@@ -881,3 +881,5 @@
 {"agent":"main","branch":"claude/wonderful-volta-662qt8","cacheRead":346796,"cacheWrite":2381,"date":"2026-11-26","input":6,"model":"claude-opus-5-5","output":1011,"recorded":"2026-11-26T21:33:58Z","refs":[],"session":"e993cfe0"}
 {"agent":"gw-worker","branch":"claude/wonderful-volta-662qt8","cacheRead":71398,"cacheWrite":35749,"date":"2026-11-29","input":8,"model":"claude-sonnet-5-5","output":1623,"recorded":"2026-11-29T13:25:10Z","refs":[],"session":"f0ae840d"}
 {"agent":"main","branch":"claude/wonderful-volta-662qt8","cacheRead":1300158,"cacheWrite":108199,"date":"2026-11-29","input":29,"model":"claude-opus-5-5","output":5312,"recorded":"2026-11-29T13:25:10Z","refs":[],"session":"f0ae840d"}
+{"agent":"main","branch":"claude/gw-update-0.10","cacheRead":1482636,"cacheWrite":12687,"date":"2026-11-29","input":25,"model":"claude-opus-5-5","output":5715,"recorded":"2026-11-29T13:29:41Z","refs":[],"session":"f0ae840d"}
+{"agent":"main","branch":"claude/gw-update-0.10","cacheRead":243409,"cacheWrite":1942,"date":"2026-11-29","input":4,"model":"claude-opus-5-5","output":362,"recorded":"2026-11-29T13:29:55Z","refs":[],"session":"f0ae840d"}

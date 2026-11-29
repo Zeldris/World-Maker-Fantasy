@@ -111,7 +111,8 @@
     "docs/runbooks/ramas-y-main.md",
     "docs/borradores-opencode/*",
     "AGENTS.md",
-    ".github/workflows/ci.yml"
+    ".github/workflows/ci.yml",
+    "docs/tasks/QA-528.md"
   ],
   "ciNodeDirs": [
     "backend",
