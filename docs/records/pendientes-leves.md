@@ -96,3 +96,7 @@ Los dos de `iaRegistro.ts`, en `QA-520` (retro, 2026-11-20).
 ## Pendientes leves de la revisión de bloque de QA-531 (2026-11-26)
 
 - `narrador.ts` `JSON_LEAK_REGEX` (~2384): no casa `hitoMotivo"` (la alternativa `hito` pide `"` justo detrás); si el modelo escribe `"hitoMotivo": …` en `narration` sin otra clave antes, `stripLeakedJson` no lo corta. Arreglo: `hito(?:Motivo)?` y un caso en su test.
+
+## Pendientes leves de la revisión de la actualización del flujo a v0.10.0 (2026-11-29)
+
+- `.github/workflows/ci.yml` (propio del proyecto) sigue con las acciones por etiqueta (`actions/checkout@v4`, `setup-node@v4`) y con credenciales persistidas; `check.yml` (del flujo, E28) ya las fija por SHA con `persist-credentials: false`. Igualarlo.
