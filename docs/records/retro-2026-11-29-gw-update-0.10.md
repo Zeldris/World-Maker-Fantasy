@@ -31,4 +31,4 @@ avisa de bucle de compactación (cada tramo empieza al 63 % del corte de 160k).
 - **G5 · Denegar un conector no lo quita del arranque** (QA-540, ~86k por llamada). `gw-opt-tokens` debería proponer
   desconectarlo en el cliente, no `permissions.deny`.
 
-**Estado:** pendiente de la decisión de la usuaria.
+**Estado:** aprobada por la usuaria el 2026-11-29: P1 la hace ella en claude.ai; P2 aprobada como `QA-550` (en `roadmap-front.md`, hito `0.7`); G1–G5 decididas para el flujo (las recoge `gw-harvest`).
