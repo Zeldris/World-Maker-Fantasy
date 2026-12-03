@@ -1,6 +1,6 @@
 # Retro · `/gw-update` 0.10.0 → 0.10.1 (`claude/gw-update-0.10.1`, 2026-12-03)
 
-**Estado:** pendiente de la decisión de la usuaria.
+**Estado:** decidida por la usuaria (2026-12-03): G1 y G2 aprobadas para `gw-harvest`; P1 aplazada a su propia rama.
 
 Sesión corta: ensayo, `--update`, marcas, una línea de `AGENTS.md`, push con CI en verde y fase 1 sin hallazgos (diff
 propio trivial, 24 líneas). Los cuatro tropiezos de la retro de 0.10 (G1-G4) ya vienen resueltos en 0.10.1 y esta vez
