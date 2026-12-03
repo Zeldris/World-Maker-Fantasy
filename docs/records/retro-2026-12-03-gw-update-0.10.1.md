@@ -17,7 +17,7 @@ Gasto (`measure.py`): 27 llamadas, contexto medio 111k, el 79 % arranque fijo (~
 
 ## Barrido
 
-Esta rama no cierra un bloque ni una versión del proyecto (solo actualiza el flujo): no se propone barrido.
+Esta rama no cierra un bloque ni una versión del proyecto (solo actualiza el flujo): no se propone barrido; ningún script suyo tiene dos o más leves abiertos.
 
 ## For Galivelop-workflow
 
