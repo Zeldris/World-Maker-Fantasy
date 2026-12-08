@@ -272,3 +272,24 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: seguir en esta rama y en el PR #109, que pasa a ser 0.10.0 → 0.10.2
 - Answer: a
 - Answered: 2026-12-08
+
+## Q-31
+- Refs:
+- Status: open
+- Asked: 2026-12-08
+- Question: Retro 0.10.2, P1: AGENTS.md en 183 líneas. a) seguir aplazada a su propia rama; b) hacerla ahora
+- Recommendation: a: aplazar a su rama
+
+## Q-32
+- Refs:
+- Status: open
+- Asked: 2026-12-08
+- Question: Retro 0.10.2, P2: QA-551, barrido de los 3 leves de tools/roadmap/resolver-conflicto.py para cuando se vuelva al roadmap. a) aprobar; b) rechazar
+- Recommendation: a: aprobar QA-551
+
+## Q-33
+- Refs:
+- Status: open
+- Asked: 2026-12-08
+- Question: Retro 0.10.2, G1-G3 para el flujo (ledger y Stop de la nube, aviso de otro repo en gw-update, before-stop.py sin ver el ci-status --wait). a) aprobar las tres para gw-harvest; b) elegir
+- Recommendation: a: aprobar G1-G3 para gw-harvest
