@@ -107,3 +107,13 @@ Los dos de `iaRegistro.ts`, cerrados con ~~`QA-520`~~ ✅ 2026-11-20.
 ## Pendientes leves de la revisión de la actualización del flujo a v0.10.0 (2026-11-29)
 
 - `.github/workflows/ci.yml` (propio del proyecto) sigue con las acciones por etiqueta (`actions/checkout@v4`, `setup-node@v4`) y con credenciales persistidas; `check.yml` (del flujo, E28) ya las fija por SHA con `persist-credentials: false`. Igualarlo.
+
+## Pendientes leves de la revisión de bloque de la ronda local 3, QA-523 (2026-12-08)
+
+- `rag-eval.ts` (~153): la guarda de `--sin-red` con híbrida solo mira argv; `RAG_BUSQUEDA=hibrida` la salta y el JSON dice `busqueda: 'hibrida'`. Comprobar `cfg.busqueda` tras `configRag()`.
+- `banco-calidad.py` (~137): con `generar --semillas` cada semilla pisa a la anterior en `pares`; clave (caso, semilla) o negarse con repetidas. También `comprobar` mezcla salidas de varios modelos en un mismo archivo.
+- `retrievalHibrida.test.ts` (~31): `RAG_MODELO='bge-m3'` coincide con el defecto; usar `nomic-embed-text`.
+- `ragCache.ts` (~167): `buscarEnMemoria` copia a mano `retrieveLore` (sin títulos por nombre, QA-289); función pura compartida.
+- `reindex-lore.ts` (~60): borra todo y pone `loreIndice` a null antes de embeber; un corte deja un índice parcial que rag-eval puntúa. Marca `en_curso` o transacción.
+- `ragNarrar.ts` (~59): con `--lore-al-final` sin lore añade igual «Usa este lore…», y `lastIndexOf` puede dar −1.
+- `.claude/gw.json` (~115): `docs/tasks/QA-528.md` en `protectedPaths` sin caso en `tools/qa/tests/test_pre_commit.py`.
