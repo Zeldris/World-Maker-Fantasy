@@ -410,7 +410,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-46
 - Refs: P-m02eeb
-- Status: open
+- Status: answered
 - Asked: 2026-12-08
 - Question: ¿Aceptas la Petición P-m02eeb de galivelop-runtime (que ollamaQueue.ts, la cola de embeddings y generar.sh tomen el turno de GPU de grun: flock sobre gpu.lock o grun hold gpu)? a. aceptar y hacerla tras la ronda; b. aceptar y hacerla ya; c. rechazar
 - Recommendation: a. Aceptarla, y hacerla al cerrar la ronda local 3 (sin roadmap hasta cerrar las pruebas); el punto 2 espera a que grun esté instalado en la Deck
+- Answer: a
+- Answered: 2026-12-08
