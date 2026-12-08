@@ -924,3 +924,4 @@
 {"agent":"main","branch":"claude/gw-update-0.10.1","cacheRead":220128,"cacheWrite":574,"date":"2026-12-03","input":6,"model":"claude-opus-5-5","output":319,"recorded":"2026-12-03T08:40:05Z","refs":[],"session":"f0ae840d"}
 {"agent":"main","branch":"claude/gw-update-0.10.1","cacheRead":221243,"cacheWrite":469,"date":"2026-12-03","input":6,"model":"claude-opus-5-5","output":312,"recorded":"2026-12-03T08:40:12Z","refs":[],"session":"f0ae840d"}
 {"agent":"main","branch":"claude/gw-update-0.10.1","cacheRead":1113834,"cacheWrite":109084,"date":"2026-12-08","input":23,"model":"claude-opus-5-5","output":6300,"recorded":"2026-12-08T11:55:30Z","refs":[],"session":"f0ae840d"}
+{"agent":"main","branch":"claude/gw-update-0.10.1","cacheRead":330395,"cacheWrite":2425,"date":"2026-12-08","input":6,"model":"claude-opus-5-5","output":1414,"recorded":"2026-12-08T11:55:59Z","refs":[],"session":"f0ae840d"}
