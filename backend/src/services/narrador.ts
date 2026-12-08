@@ -1213,7 +1213,7 @@ export function ultimaReplica(narracion?: string): string | undefined {
 }
 
 /// P496: la última réplica de la narración solo si la dijo este NPC: la frase que la presenta («Torgash Ketg responde:»)
-/// lo nombra (nombre, nombre visible o una parte de ≥ 4 letras). Sin hablante claro, nada: mejor sin la guarda de
+/// lo nombra (nombre, nombre visible o nombre de pila). Sin hablante claro, nada: mejor sin la guarda de
 /// repetición que con la réplica de otro (Tirag recibía la de Torgash y contestaba «No soy Torgash Ketg»).
 export function replicaDe(narracion: string | undefined, npc: { name: string; nombreVisible?: string }): string | undefined {
   const cita = ultimaReplica(narracion);
@@ -1221,7 +1221,10 @@ export function replicaDe(narracion: string | undefined, npc: { name: string; no
   const antes = narracion.slice(0, narracion.lastIndexOf(cita));
   const frase = antes.slice(Math.max(...['.', '!', '?', '»', '\n'].map((c) => antes.lastIndexOf(c))) + 1);
   const nombres = [npc.name, npc.nombreVisible].filter((n): n is string => !!n);
-  const partes = [...nombres, ...nombres.flatMap((n) => n.split(/\s+/)).filter((t) => t.length >= 4)];
+  // QA-526 (P496): solo el nombre entero, el visible entero o el de pila. Los apellidos de clan se comparten (Torgash Ketg,
+  // Ulkha Ketg) y «Orca» de un visible genérico casa con cualquier orca.
+  const pila = npc.name.trim().split(/\s+/)[0];
+  const partes = [...nombres, ...(pila && pila.length >= 3 ? [pila] : [])];
   return partes.some((n) => contieneNombre(frase, n)) ? cita : undefined;
 }
 
@@ -1394,7 +1397,8 @@ export async function generateNpcReply(ctx: NpcReplyContext): Promise<string> {
   const hechos = (conoce ? ctx.sessionFacts : ctx.sessionFacts.map((h) => sinNombreDelJugador(h, ctx.characterName))).map((h) => marcarTu(h, ctx.npc.name));
   const quien = conoce ? ctx.characterName : 'El forastero (no sabes cómo se llama: no le des ningún nombre)';
   const accion = conoce ? ctx.action : sinNombreDelJugador(ctx.action, ctx.characterName);
-  const saber = [...(ctx.verdad ?? []), ...(ctx.lore ?? [])];
+  // QA-526: la verdad lleva el nombre real («Muertos: …», «manda …»): con el nombre oculto pasa por el mismo filtro.
+  const saber = [...(ctx.verdad ?? []).map((l) => sinNombreReal(l, ctx.npc)), ...(ctx.lore ?? [])];
   // Fase 1 hacia main (P327): con el nombre oculto, el modelo no ve el real (no puede decir lo que no sabe).
   const prompt = `PERSONAJE QUE ERES: ${ctx.npc.nombreVisible ?? ctx.npc.name} — ${ctx.npc.role}.
 Personalidad: ${sinNombreReal(ctx.npc.personality, ctx.npc)}

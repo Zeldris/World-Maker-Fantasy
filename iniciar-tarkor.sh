@@ -109,6 +109,18 @@ else
   sleep 3
 fi
 
+# QA-523: si el índice del lore no casa con la configuración (p. ej. el viejo de nomic, 768), cada narración saldría sin
+# lore: se reindexa ahora (necesita Ollama; si no está arriba, se avisa y se sigue).
+if ! (cd "$DIR/backend" && npm run --silent comprobar-indice-lore); then
+  if curl -s -o /dev/null http://localhost:11434; then
+    echo "Reindexando el lore (reindex-lore)..."
+    (cd "$DIR/backend" && npm run reindex-lore) || echo "AVISO: reindex-lore falló — las narraciones saldrán sin lore. Corre ./actualizar-mundo.sh."
+  else
+    echo "AVISO: el índice del lore no casa y Ollama no está arriba todavía: corre ./actualizar-mundo.sh cuando lo esté."
+  fi
+fi
+echo
+
 if [ -n "$TERMINAL" ]; then
   echo "Abriendo backend y frontend en ventanas nuevas ($TERMINAL)..."
   run_in_new_window "Tarkor - Backend" "$NVM_INIT cd '$DIR/backend' && npm run dev:nowatch"

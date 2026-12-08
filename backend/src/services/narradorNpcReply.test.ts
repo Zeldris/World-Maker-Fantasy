@@ -323,6 +323,29 @@ describe('gesto repetido y réplica sin hablante (QA-289, P411)', () => {
   });
 
   // P497: la línea de mando dice el cargo y, con el artículo, si es ella o él.
+  it('con el nombre oculto, la verdad tampoco lleva el nombre real (QA-526)', async () => {
+    ollamaGenerate.mockReset();
+    ollamaGenerate.mockResolvedValue({ text: JSON.stringify({ reply: '«Vete.»' }) });
+    const npc = { name: 'Ulkha Ketg', personality: 'Dura', bio: 'Clan Serhu', role: 'Orca', nombreVisible: 'Orca desconocida' };
+    await generateNpcReply({ npc, characterName: 'Gorhorn', action: '¿Quién manda?', sessionFacts: [], verdad: ['En Clan Serhu manda Ulkha Ketg, la Terk\'ikar.', 'Muertos: Ulkha Ketg.'] });
+    const prompt = String(ollamaGenerate.mock.calls.at(-1)![0].prompt);
+    expect(prompt).not.toContain('Ulkha');
+    expect(prompt).toContain('manda');
+  });
+
+  it('lineaDeMando no duplica el artículo si el cargo ya lo trae (QA-526)', async () => {
+    const { lineaDeMando } = await import('./cronista/memoriaNarrador.js');
+    expect(lineaDeMando('Clan Serhu', { name: 'Ulkha Ketg', role: "la Terk'ikar", genero: 'F' })).toBe("En Clan Serhu manda Ulkha Ketg, la Terk'ikar.");
+  });
+
+  it('replicaDe no confunde a quien comparte apellido de clan (QA-526, P496)', async () => {
+    const { replicaDe } = await import('./narrador.js');
+    const torgash = 'Gorhorn pregunta. Torgash Ketg responde: «Soy yo.»';
+    expect(replicaDe(torgash, { name: 'Ulkha Ketg' })).toBeUndefined();
+    expect(replicaDe(torgash, { name: 'Torgash Ketg' })).toBe('«Soy yo.»');
+    expect(replicaDe('Una orca responde: «Vete.»', { name: 'Ulkha Ketg', nombreVisible: 'Orca desconocida' })).toBeUndefined();
+  });
+
   it('lineaDeMando lleva el cargo y el artículo del género; sin cargo, la línea de siempre', async () => {
     const { lineaDeMando } = await import('./cronista/memoriaNarrador.js');
     expect(lineaDeMando('Clan Serhu', { name: 'Ulkha Ketg', role: "Terk'ikar del Clan Serhu", genero: 'F' })).toBe("En Clan Serhu manda Ulkha Ketg, la Terk'ikar del Clan Serhu.");

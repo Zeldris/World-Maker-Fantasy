@@ -18,6 +18,7 @@ import { registrarAvanceTrasAcciones } from './services/avanceDiario.js';
 import { ollamaGenerate } from './lib/ollama.js';
 import { ambitoTurnoIa } from './lib/iaRegistro.js';
 import { narratorWarmupPrompt } from './services/narrador.js';
+import { configRag, indiceDeLoreNoCasa, type ConfigIndice } from './lib/ragConfig.js';
 import { reembeberHechos } from './services/worldFacts.js';
 
 const app = Fastify({ logger: true, requestTimeout: 0 });
@@ -111,6 +112,18 @@ void reembeberHechos()
     if (n > 0) app.log.info(`Re-embebidos ${n} hechos del mundo con ${env.ollamaModelEmbeddings}.`);
   })
   .catch((err) => app.log.warn(`Re-embebido de hechos a medias, sigue en el próximo arranque: ${err instanceof Error ? err.message : err}`));
+
+// QA-523: un índice del lore hecho con otro modelo (768 de nomic, o un reindexado con otro --modelo) hace fallar cada
+// consulta y las narraciones salen sin lore. Se dice alto al arrancar, con la orden que lo arregla.
+void prisma.world
+  .findUnique({ where: { slug: 'helek-sirik' }, select: { loreIndice: true } })
+  .then((w) => {
+    const dif = indiceDeLoreNoCasa((w?.loreIndice as Partial<ConfigIndice> | null) ?? null, configRag());
+    if (dif.length) {
+      console.error(`\n!!! EL ÍNDICE DEL LORE NO CASA CON LA CONFIGURACIÓN DEL JUEGO (${dif.join('; ')}).\n!!! Las narraciones saldrán SIN lore. Arréglalo con: ./actualizar-mundo.sh (o: cd backend && npm run reindex-lore)\n`);
+    }
+  })
+  .catch((err) => app.log.warn(`No se pudo comprobar el índice del lore: ${err instanceof Error ? err.message : err}`));
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, async () => {

@@ -97,7 +97,7 @@ export function componer(secciones: { titulo: string; lineas: string[] }[], tope
 export function lineaDeMando(faccion: string, lider: { name: string; role?: string | null; genero?: string | null }): string {
   const cargo = (lider.role ?? '').trim().replace(/[\s.]+$/, '');
   if (!cargo) return `En ${faccion} manda ${lider.name}.`;
-  const articulo = lider.genero === 'F' ? 'la ' : lider.genero === 'M' ? 'el ' : '';
+  const articulo = /^(el|la|los|las|un|una)\s/i.test(cargo) ? '' : lider.genero === 'F' ? 'la ' : lider.genero === 'M' ? 'el ' : '';
   return `En ${faccion} manda ${lider.name}, ${articulo}${cargo}.`;
 }
 

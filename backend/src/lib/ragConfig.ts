@@ -125,6 +125,17 @@ export function diferenciasDeIndice(indice: Partial<ConfigIndice>, actual: Omit<
     .map((c) => `${c}: índice ${JSON.stringify(indice[c] ?? null)}, corrida ${JSON.stringify(actual[c])}`);
 }
 
+/// QA-523: ¿el índice guardado en `World.loreIndice` sirve a la configuración con la que arranca el juego? Solo cuenta lo
+/// que rompe o falsea la búsqueda: el modelo (otra dimensión hace fallar cada `<=>`) y los prefijos. Devuelve las
+/// diferencias (vacío si casa); sin índice guardado (`null`, reindexado sin terminar o nunca hecho), no casa.
+export function indiceDeLoreNoCasa(indice: Partial<ConfigIndice> | null | undefined, actual: Omit<ConfigRag, 'busqueda'>): string[] {
+  if (!indice) return ['sin índice guardado (nunca reindexado o a medias)'];
+  const claves: (keyof Omit<ConfigRag, 'busqueda'>)[] = ['modelo', 'prefijoConsulta', 'prefijoDocumento'];
+  return claves
+    .filter((c) => indice[c] !== actual[c])
+    .map((c) => `${c}: índice ${JSON.stringify(indice[c] ?? null)}, juego ${JSON.stringify(actual[c])}`);
+}
+
 /// Texto que se embebe para un trozo de un fragmento.
 export function textoDocumento(cfg: ConfigRag, title: string, trozo: string): string {
   return cfg.prefijoDocumento + cfg.plantilla.replaceAll('{title}', title).replaceAll('{trozo}', trozo);

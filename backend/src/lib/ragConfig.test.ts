@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { aplicarArgumentosRag, CONFIG_RAG_POR_DEFECTO, configRag, diferenciasDeIndice, fusionRrf, hashDelIndice, textoConsulta, textoDocumento } from './ragConfig.js';
+import { aplicarArgumentosRag, CONFIG_RAG_POR_DEFECTO, configRag, diferenciasDeIndice, fusionRrf, hashDelIndice, indiceDeLoreNoCasa, textoConsulta, textoDocumento } from './ragConfig.js';
 
 describe('mandos del RAG (QA-330)', () => {
   it('sin variables, la configuración de siempre', () => {
@@ -101,5 +101,19 @@ describe('fusionRrf (QA-351)', () => {
 
   it('con una lista vacía, el orden es el de la otra', () => {
     expect(fusionRrf([['B', 'A', 'C'], []], 4).map((x) => x.title)).toEqual(['B', 'A', 'C']);
+  });
+});
+
+describe('indiceDeLoreNoCasa (QA-523)', () => {
+  const { busqueda: _b, ...actual } = CONFIG_RAG_POR_DEFECTO;
+  it('casa con el índice hecho con la misma configuración', () => {
+    expect(indiceDeLoreNoCasa({ ...actual, fecha: 'x' }, actual)).toEqual([]);
+  });
+  it('no casa con el índice viejo de nomic (768) ni con otros prefijos', () => {
+    expect(indiceDeLoreNoCasa({ ...actual, modelo: 'nomic-embed-text' }, actual)).toEqual(['modelo: índice "nomic-embed-text", juego "bge-m3"']);
+    expect(indiceDeLoreNoCasa({ ...actual, prefijoConsulta: 'search_query: ' }, actual)).toHaveLength(1);
+  });
+  it('sin índice guardado no casa', () => {
+    expect(indiceDeLoreNoCasa(null, actual)).toHaveLength(1);
   });
 });
