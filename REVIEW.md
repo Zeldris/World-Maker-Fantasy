@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.9.0 -->
+<!-- galivelop-workflow v0.10.2 -->
 # Guía de revisión
 
 Lo que el revisor (`/code-review`) comprueba en cada diff, además de los fallos de siempre. Son los
@@ -213,6 +213,9 @@ Desde el piloto de Galivelop-workflow (2026-10-22) los ganchos y scripts del flu
 - `pkill -f <patrón>` (y `pgrep -f`) casa también con la orden que lo lanza cuando el patrón va en ella
   (`bash -c "… pkill -f servidor"`), y la mata: un pidfile, `pgrep -x` o un patrón que no se case a sí mismo
   (`[s]ervidor`). (criterio)
+- Un comando externo lanzado con tiempo límite (`timeout`, un plazo propio) mata **su grupo de procesos**, no solo al
+  proceso directo: los hijos que deja vivos retienen la salida y el bloqueo. Se lanza como líder de grupo
+  (`start_new_session`, `setsid`) y al vencer se envía la señal al grupo. (criterio)
 - Un runbook o encargo que sigue una tarea programada (una sesión sin persona delante) se revisa como código, aunque
   case con `content`: lo que dice se ejecuta tal cual. (criterio)
 - Una orden con `npx` en `check` pasa por `tools/qa/host.sh` (sandbox Flatpak de la Deck, `QA-180`). (check: `tools/qa/tests/test_host.py`; ponerla en `check`, criterio)
@@ -240,3 +243,5 @@ Desde el piloto de Galivelop-workflow (2026-10-22) los ganchos y scripts del flu
   «Comprobar»). (criterio)
 - El código que lee lo que escribe un agente o una persona (la línea del selector, trailers, respuestas a preguntas)
   lleva al menos un test con una muestra real, copiada de una transcripción o de la bitácora. (criterio)
+- Un test no depende de que exista lo que comprueba (`if (existsSync(...))`, `if os.path.exists(...)`): si falta, el
+  test falla o se marca pendiente a la vista, no se apaga en silencio. (criterio)

@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.9.0 -->
+<!-- galivelop-workflow v0.10.2 -->
 # World-Maker-Fantasy — instrucciones para agentes
 
 Este proyecto se trabaja por relevos desde **dos cuentas de Claude** (y OpenCode para el lore): una sesión puede
@@ -53,7 +53,7 @@ Cada sesión corre en un contenedor temporal: **lo que no está subido a GitHub 
 - **Al cerrar cada tarea o PR** (y cada fase, y cada lote de una rama larga, `QA-305`), con todo subido y la bitácora al día, se pide a la usuaria un `/clear`
   en una línea, con el porqué: el contexto largo es casi todo el gasto, y la bitácora basta para retomar. Un «Siguiente» tras un cierre se contesta igual.
 - **Al cerrar cada bloque o fase, mira el CI de la última subida**, con `python3 .claude/gw/scripts/ci-status.py` (un
-  rojo se lee con `--failed`, no con el registro entero del job). Uno que no arranca (sin cuota, sin runners) es
+  rojo se lee con `--failed`, no con el registro entero del job; si sigue pendiente, `--wait` en segundo plano espera su resultado). Uno que no arranca (sin cuota, sin runners) es
   rojo: se dice a la usuaria, y el check local del mismo commit (`pre-push`, o `tools/qa/ci-local.sh`, `QA-215`) vale
   **solo si ella lo confirma**, apuntado como «comprobado solo en local»; uno que arrancó y falló, nunca.
 
@@ -106,6 +106,8 @@ cada estado, con `python3 tools/qa/marca-hallazgo.py --lista <grupo>` (`QA-322`)
 ## Ramas y `main`
 
 - Se trabaja en la rama que indique la bitácora (o la que asigne la sesión, que se apunta nada más empezar).
+- **Camino a `main`** (usuaria, 2026-12-08, `QA-552`): rama de trabajo → PR → rama de versión → PR → `main`. La de versión es
+  `version/<hito>`; ninguna de trabajo va directa a `main`. Revisión de cada PR, en `ramas-y-main.md`.
 - **Cada sesión, su propia rama** (`QA-136`): dos sesiones a la vez nunca suben a la misma. Si la de la bitácora ya la
   usa otra, crea `claude/<tema>` desde ella con su fila «Tarea en curso · `<rama>`» y escribe solo en esa fila; vuelve
   por `git merge` antes del PR. Para tocar una fila compartida (`QA-145`), `GW_SHARED_LOG=1` en el commit y en el push.

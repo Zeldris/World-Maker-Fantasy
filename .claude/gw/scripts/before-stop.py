@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# galivelop-workflow v0.9.0
+# galivelop-workflow v0.10.2
 """Stop hook: do not let Claude finish with commits that are not pushed, or with changes the log does not mention.
 
 "What is not pushed does not exist" (AGENTS.md) is the workflow's most important rule and, until this hook, only the
@@ -47,6 +47,17 @@ turned done in a commit of the current stretch and the conversation the stretch 
 `contextGuard.clearAfterTask` of the cutoff: the reason asks Claude to request /clear in one line instead of
 chaining the next task (context_guard.clear_after_task_once; <git dir>/gw-clear-warn, per transcript).
 
+B57: with HEAD pushed (a branch with an upstream, nothing a. would block) it asks `ci-status.py --json` (waiting at most
+`stopCiTimeout` seconds) and, when the CI of HEAD has no verdict yet (state `pending`: queued or running), blocks once
+per commit (`stopSeverity.ciPending`; <git dir>/gw-ci-warn lists the shas already read) with the order to schedule the
+check (send_later or ScheduleWakeup running ci-status.py) or to wait for it with Monitor, so a turn never ends on a "I
+will look at the CI later" that nothing wakes up. E101: a HEAD whose files all match the push `paths-ignore` of
+check.yml (or are the ledger) starts no run, so it asks nothing. E136: nor does it ask while a live `ci-status.py
+--wait` of this repo and commit runs (ps), or when a newer commit (upstream tip, or a green line of the mark) has its CI
+green. A green or red CI, no ci-status.py, unpushed commits, `off` and
+stop_hook_active do not block; a read that fails (no network, no token, a remote that is not GitHub, a timeout) is a
+`warns` entry, never a block.
+
 Output format (https://code.claude.com/docs/en/hooks.md, "Stop decision control"): a block is a JSON object on stdout
 with exit 0, `{"decision": "block", "reason": "..."}`; Claude Code feeds `reason` back to Claude as the explanation
 for why it should continue ("`reason` ... Tells Claude why it should continue"). The page also documents exit 2 with
@@ -83,7 +94,7 @@ GIT_TIMEOUT = None  # main() sets the config values (stopGitTimeout, stopPushMar
 PUSH_MARKER = "gw-push-in-progress"  # written by templates/githooks/pre-push while it runs
 CHECK_LOCK = os.path.join("gw", "check.lock")  # under the git common dir; written by check-green.sh lock-acquire
 PUSH_MARKER_MAX_AGE = None  # seconds: an older marker is a push that died without cleaning up
-WORKTREES_PREFIX = ".claude/worktrees/"
+WORKTREES_PREFIXES = None  # modes.carefulWorktrees (main() sets it); None: the schema default
 
 
 class GitError(Exception):
@@ -405,6 +416,13 @@ def _marker_branch(marker, head):
         return None
 
 
+def worktree_prefixes():
+    """modes.carefulWorktrees as folders (careful.py reads each entry as one: `.claude/worktrees` is `.claude/worktrees/`);
+    an explicit empty list exempts nothing, only an unset one takes the schema default."""
+    given = config.schema_default("modes")["carefulWorktrees"] if WORKTREES_PREFIXES is None else WORKTREES_PREFIXES
+    return tuple(p.rstrip("/") + "/" for p in given if p.rstrip("/"))
+
+
 def changed_paths(root, ignore=()):
     """The set of paths `git status` lists (untracked files included; both sides of a rename). Raises GitError.
     Untracked paths under `.claude/worktrees/` (Claude Code's isolated worktrees live there) do not count, nor
@@ -418,7 +436,7 @@ def changed_paths(root, ignore=()):
         i += 1
         if len(entry) < 4:
             continue
-        if entry.startswith("?? ") and posixpath.normpath(entry[3:]).startswith(WORKTREES_PREFIX):
+        if entry.startswith("?? ") and posixpath.normpath(entry[3:]).startswith(worktree_prefixes()):
             continue
         if posixpath.normpath(entry[3:]) not in ignore:
             paths.add(posixpath.normpath(entry[3:]))
@@ -461,8 +479,254 @@ def clear_after_task(root, cfg, transcript):
         return None
 
 
+CI_MARK = "gw-ci-warn"  # under the git dir: "<sha> <state>" per line, the shas already read (pending: warned)
+CI_MARK_KEEP = 32
+
+
+def _ci_on_push(root, cfg):
+    """D179: the CI runs on each push (check.yml present and ciOnPush not false), so `none` only means GitHub has not
+    created the check suite yet."""
+    return cfg.get("ciOnPush", True) is not False \
+        and os.path.isfile(os.path.join(str(root), ".github", "workflows", "check.yml"))
+
+
+def _push_paths_ignore(root):
+    """E101: the `paths-ignore` globs of `on.push` in .github/workflows/check.yml, read line by line (a flow list
+    `paths-ignore: [a, b]` or a block list); [] when there is none or the file cannot be read."""
+    try:
+        with open(os.path.join(str(root), ".github", "workflows", "check.yml"), encoding="utf-8") as fh:
+            lines = fh.read().splitlines()
+    except OSError:
+        return []
+    in_push, block, found = False, False, []
+    for line in lines:
+        body = line.split("#", 1)[0].rstrip()
+        if not body.strip():
+            continue
+        indent = len(body) - len(body.lstrip())
+        text = body.strip()
+        if indent == 0:
+            in_push = block = False
+        if re.match(r"push\s*:", text) and indent > 0:
+            in_push, block = True, False
+        elif in_push and indent <= 2 and text.endswith(":") and not text.startswith("push"):
+            in_push = block = False  # another event of `on:`
+        elif in_push and text.startswith("paths-ignore"):
+            rest = text.split(":", 1)[1].strip()
+            block = not rest
+            if rest.startswith("[") and rest.endswith("]"):
+                found += [g.strip().strip("'\"") for g in rest[1:-1].split(",") if g.strip()]
+        elif in_push and block and text.startswith("- "):
+            found.append(text[2:].strip().strip("'\""))
+        elif in_push and block:
+            block = False
+    return found
+
+
+def _head_runs_no_ci(root, cfg):
+    """E101: True when every file of the last push (the previous tip of the upstream, from its reflog, up to HEAD: GitHub
+    applies `paths-ignore` to the whole push) matches the push `paths-ignore` of check.yml, or is the token ledger when
+    check.yml ignores it: GitHub starts no run for it, so there is no CI to wait for. False on any doubt."""
+    globs = [g for g in _push_paths_ignore(root) if g]
+    if not globs:
+        return False  # no paths-ignore: every push runs (the ledger is only ignored when check.yml says so)
+    code, prev = git(root, "rev-parse", "-q", "--verify", "@{u}@{1}^{commit}", check=False)
+    prev = prev.strip()
+    if code != 0 or not prev or git(root, "merge-base", "--is-ancestor", prev, "HEAD", check=False)[0] != 0:
+        return False  # the previous tip is unknown or not an ancestor (a forced push): wait for the CI
+    code, out = git(root, "diff", "--name-only", prev, "HEAD", check=False)
+    files = [f for f in out.splitlines() if f] if code == 0 else []
+    if not files:
+        return False
+    return all(any(config.glob_regex(g).match(f) or f == g for g in globs) for f in files)
+
+
+def _waiter_argv(line):
+    """(pid, argv) of one `ps -A -o pid= -o stat= -o command=` line that is a live `ci-status.py --wait`, else None."""
+    parts = line.split()
+    if len(parts) < 4 or not parts[0].isdigit() or parts[1].startswith("Z"):
+        return None  # a zombie is not waiting for anything
+    argv = parts[2:]
+    at = [i for i, a in enumerate(argv[:5]) if os.path.basename(a) == "ci-status.py"]
+    if not at or "--wait" not in argv[at[0] + 1:]:
+        return None
+    return int(parts[0]), argv[at[0]:]
+
+
+def _waiter_root(pid, argv):
+    """The project root a waiter works on: its `--root`, else the root that holds its script, else (Linux) its cwd."""
+    def real(path):
+        if not path:
+            return None
+        if os.path.isabs(path):
+            return os.path.realpath(path)
+        try:  # a relative root is relative to the WAITER's cwd, never the hook's: unknown without /proc
+            return os.path.realpath(os.path.join(os.readlink(f"/proc/{pid}/cwd"), path))
+        except OSError:
+            return None
+    for i, a in enumerate(argv):
+        if a == "--root" and i + 1 < len(argv):
+            return real(argv[i + 1])
+        if a.startswith("--root="):
+            return real(a[7:])
+    if os.path.isabs(argv[0]):
+        return real(argv[0])  # the caller tests "is under root"
+    try:
+        return os.readlink(f"/proc/{pid}/cwd")
+    except OSError:
+        return None
+
+
+def ci_waiter_running(root, sha):
+    """E136: True when a live `ci-status.py --wait` already waits for this commit of this repo, so a reminder to
+    schedule the check would only repeat it. Portable `ps -A -o pid= -o stat= -o command=` (Linux and macOS); a waiter
+    counts only when its --sha is a prefix of HEAD (7+ characters; no --branch, no --repo) and its root (--root, the root
+    holding its script, or its cwd) is this one. Known limit: paths with spaces and macOS without /proc go unrecognised. Anything unclear (no ps, other repo, other
+    commit, a zombie) is False, so the reminder is shown as before."""
+    try:
+        r = subprocess.run(["ps", "-A", "-o", "pid=", "-o", "stat=", "-o", "command="], capture_output=True, text=True,
+                           timeout=5, env={**os.environ, "LC_ALL": "C"})
+    except (OSError, subprocess.SubprocessError):
+        return False
+    here = os.path.realpath(str(root))
+    for line in r.stdout.splitlines():
+        found = _waiter_argv(line)
+        if not found or found[0] == os.getpid():
+            continue
+        pid, argv = found
+        target = None
+        for i, a in enumerate(argv):
+            if a == "--sha" and i + 1 < len(argv):
+                target = argv[i + 1]
+            elif a.startswith("--sha="):
+                target = a[6:]
+        # Without --sha, ci-status.py resolves HEAD when it STARTS: a live one may wait for an older commit. --branch is
+        # resolved at start too, and --repo may name another repository: neither proves it waits for this HEAD here.
+        if not target or len(target) < 7 or not sha.startswith(target) \
+                or any(a == "--repo" or a.startswith(("--repo=", "--branch")) for a in argv):
+            continue
+        where = _waiter_root(pid, argv)
+        if where and (where == here or (os.path.isabs(argv[0]) and where.startswith(here + os.sep))):
+            return True
+    return False
+
+
+def _ci_state(script, root, timeout, *extra):
+    """(data, error) of one `ci-status.py --json` run: data the parsed answer, error a message (never raises)."""
+    cmd = [sys.executable, script, "--json", "--root", str(root), *extra]
+    try:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+    except OSError as exc:
+        return None, f"ci-status.py could not run ({exc})"
+    try:
+        out, err = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, 9)  # its gh/curl children too: they would hold the pipe open
+        except OSError:
+            proc.kill()
+        proc.communicate()
+        return None, f"ci-status.py took more than {timeout} s (stopCiTimeout in .claude/gw.json)"
+    try:
+        data = json.loads(out)
+        data["state"]
+    except (ValueError, KeyError, TypeError):
+        return None, f"ci-status.py gave no readable answer ({(err or out).strip()[:200] or 'exit ' + str(proc.returncode)})"
+    return data, None
+
+
+def newer_green(root, script, timeout, sha, seen, remember_sha):
+    """E136: True when a commit newer than `sha` (a descendant) already has its CI green: one read earlier (a green line
+    of the mark file) or the upstream tip when another push went past HEAD (asked now). Any doubt is False."""
+    for other, state in seen.items():
+        if state == "green" and other != sha \
+                and git(root, "merge-base", "--is-ancestor", sha, other, check=False)[0] == 0:
+            return True
+    tip = git(root, "rev-parse", "-q", "--verify", "@{u}^{commit}", check=False)[1].strip()
+    if not tip or tip == sha or git(root, "merge-base", "--is-ancestor", sha, tip, check=False)[0] != 0:
+        return False
+    if seen.get(tip) in ("red", "none"):
+        return False  # a verdict already read: not asked again on every stop
+    data, error = _ci_state(script, root, timeout, "--sha", tip)
+    if error:
+        return False
+    if data["state"] != "error":
+        remember_sha(tip, data["state"])
+    return data["state"] == "green"
+
+
+def ci_pending(root, cfg, mode):
+    """B57: (message, warn) for the pushed HEAD whose CI has no verdict yet. `message` is the reason to give (once per
+    commit when `mode` is "block", every time for "warn"), `warn` a read that failed (once per commit); both None when
+    there is nothing to say (a verdict, no upstream or detached HEAD, HEAD not on its upstream, no ci-status.py, a
+    commit already read). Raises GitError."""
+    script = os.path.join(HERE, "ci-status.py")
+    if mode == "off" or not os.path.isfile(script):
+        return None, None
+    if git(root, "symbolic-ref", "-q", "HEAD", check=False)[0] != 0 \
+            or git(root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}", check=False)[0] != 0 \
+            or git(root, "merge-base", "--is-ancestor", "HEAD", "@{u}", check=False)[0] != 0:
+        return None, None  # detached HEAD, no upstream or HEAD not on it (D179): not provably pushed
+    if _head_runs_no_ci(root, cfg):
+        return None, None  # E101: HEAD touches only what check.yml ignores (or the ledger): no run will ever start
+    sha = git(root, "rev-parse", "HEAD")[1].strip()
+    mark = os.path.join(git(root, "rev-parse", "--absolute-git-dir")[1].strip(), CI_MARK)
+    seen = {line.split()[0]: (line.split() + ["pending"])[1] for line in _read_lines(mark)}
+    if sha in seen and (mode == "block" or seen[sha] != "pending"):
+        return None, None  # D179: a commit already read is not read (nor reported) again
+
+    def remember_sha(which, state):
+        try:
+            kept = [line for line in _read_lines(mark) if line.split()[0] != which]
+            _write_lines(mark, (kept + [f"{which} {state}"])[-CI_MARK_KEEP:])
+            return True
+        except OSError:
+            return False
+
+    def remember(state):
+        return remember_sha(sha, state)
+
+    timeout = cfg["stopCiTimeout"]
+    began = time.monotonic()
+    if ci_waiter_running(root, sha):
+        return None, None  # E136: a `ci-status.py --wait` already reads this CI and will report it
+    if newer_green(root, script, max(1, timeout / 2), sha, seen, remember_sha):  # half the budget, the rest for HEAD
+        return None, None  # E136: a newer commit already has the CI green: HEAD's verdict no longer matters
+    data, error = _ci_state(script, root, max(1, timeout - (time.monotonic() - began)))
+    if error:
+        return None, error
+    state = data["state"]
+    if state == "none" and _ci_on_push(root, cfg):
+        state = "pending"  # D179: pushed a moment ago, the check suite does not exist yet
+    if state == "error":
+        remember("error")  # D179: once per commit, not on every turn
+        return None, f"the CI of {sha[:12]} could not be read: {data.get('error') or 'unknown error'}"
+    if state != "pending":
+        remember(state)  # D179: a verdict does not change; do not ask GitHub again on every stop
+        return None, None  # green, red or no CI: a verdict (or nothing to wait for)
+    if mode == "block" and not remember("pending"):
+        return None, None  # without a mark it would block on every stop: stay silent instead
+    return (f"HEAD {sha[:12]} is pushed but its CI is still queued or running (ci-status.py: pending), and nothing "
+            f"will wake this session to read it. Do not end the turn on \"I will look at it later\": schedule the check "
+            f"(send_later or ScheduleWakeup a few minutes ahead, running: python3 {script} --failed), or wait for it "
+            f"here with Monitor on an until-loop over: python3 {script} --json. This reminder shows once for this commit."), None
+
+
+def _read_lines(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return [line.strip() for line in f if line.strip()]
+    except OSError:
+        return []
+
+
+def _write_lines(path, lines):
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+
+
 def main():
-    global GIT_TIMEOUT, PUSH_MARKER_MAX_AGE
+    global GIT_TIMEOUT, PUSH_MARKER_MAX_AGE, WORKTREES_PREFIXES
     doctor = f"python3 {os.path.join(HERE, 'doctor.py')}"
     warns, blocks, notes = [], [], []
 
@@ -484,12 +748,15 @@ def main():
         log = posixpath.normpath(cfg["log"])
         GIT_TIMEOUT = cfg["stopGitTimeout"]
         PUSH_MARKER_MAX_AGE = cfg["stopPushMarkerMaxAge"]
+        WORKTREES_PREFIXES = config.modes(cfg)["carefulWorktrees"]
         severity = config.stop_severity(cfg)
         # stopSeverity: "block" stops the session, "warn" only says it in the closing message
         unpushed_to = blocks if severity["unpushed"] == "block" else notes
         log_to = blocks if severity["logRequired"] == "block" else notes
+        pushed = False  # B57: HEAD is known to be pushed (nothing for a. to say, no git failure)
         try:
             found = unpushed(root, cfg["protectedBranch"])
+            pushed = not found
             if found:
                 branch, count, where = found
                 if branch == cfg["protectedBranch"]:
@@ -532,6 +799,7 @@ def main():
                                      f"again: wait for it and check git status -sb afterwards.")
         except GitError as exc:
             warns.append(str(exc))
+            pushed = False
         paths = None  # unknown (git failed) is not "clean"
         try:
             paths = changed_paths(root, {posixpath.normpath(config.metrics(cfg)["ledger"])})
@@ -548,6 +816,16 @@ def main():
             done = clear_after_task(root, cfg, event.get("transcript_path"))
             if done:  # a block: only `reason` reaches Claude; once per closed task, and stop_hook_active ends it
                 blocks.append(done)
+        if pushed and not blocks:  # B57: a pushed HEAD whose CI nobody is going to read
+            try:
+                ci_mode = severity["ciPending"]
+                ci_message, ci_warn = ci_pending(root, cfg, ci_mode)
+            except GitError as exc:
+                ci_message, ci_warn = None, str(exc)
+            if ci_warn:
+                warns.append(ci_warn)
+            if ci_message:  # a block: only `reason` reaches Claude; once per commit, and stop_hook_active ends it
+                (blocks if ci_mode == "block" else notes).append(ci_message)
 
     answer = {}
     if blocks:

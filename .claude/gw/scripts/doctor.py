@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# galivelop-workflow v0.9.0
+# galivelop-workflow v0.10.2
 """Check that a project has the workflow set up (used by /gw-doctor and CI). No AI, no network.
 
   python3 doctor.py            # one line per check: OK / WARN / FAIL, each problem with the command that fixes it
@@ -44,12 +44,25 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True  # no __pycache__ in the project's .claude/gw/scripts
 sys.path.insert(0, str(HERE))
 import config  # noqa: E402
+import handoff  # noqa: E402
 import session_log  # noqa: E402
 
 HEADER = re.compile(r"^# galivelop-workflow v(\S+)\s*$", re.M)
 NEXT_STEP = re.compile(r"siguientes? pasos?|next steps?", re.I)
 PR_TOOLS = ("create_pull_request", "merge_pull_request")
 PR_GUARD = "review-before-main.sh"
+
+
+def _matches(matcher, tool):
+    """Does a hook matcher (a regex) select the tool? E139: `^mcp__.*github.*__` has no tool names to look for."""
+    if matcher in (None, "", "*"):  # E147: Claude Code reads an empty or `*` matcher as every tool (`*` is no valid regex)
+        return True
+    try:
+        return bool(re.search(matcher, tool))
+    except re.error:
+        return matcher == tool  # an invalid regex is read as a literal tool name
+
+
 INTERPRETERS = {"bash", "sh", "zsh", "python", "python3", "node", "env", "exec"}
 SOURCES = re.compile(r"galivelop|workflow|mattpocock", re.I)
 OWN_SOURCES = ("Galivelop workshop", "mattpocock/skills@")  # metadata.source of the shipped skills
@@ -397,6 +410,38 @@ def check_log(rep, root, cfg):
     rep.ok("log", f"{cfg['log']} has a next step")
 
 
+def check_log_merged_rows(rep, root, cfg):
+    """E152 (P21): WARN with each table row of the log that names (in backticks) a local branch already merged into the
+    protected branch (a row that outlived its branch misleads the next session). The current branch, the protected one
+    and branches that never had a commit of their own are skipped; says nothing when there is no such row."""
+    if cfg is None or not cfg.get("log"):
+        return
+    path = root / cfg["log"]
+    if not path.is_file():
+        return
+    protected = cfg.get("protectedBranch") or "main"
+    targets = [r for r in (f"refs/heads/{protected}", f"refs/remotes/origin/{protected}")
+               if git(root, "rev-parse", "--verify", "-q", r + "^{commit}")]
+    current = git(root, "symbolic-ref", "--short", "-q", "HEAD")
+    seen = set()
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.lstrip().startswith("|"):
+            continue
+        for name in re.findall(r"`([^`\s|]+)`", line):
+            ref = f"refs/heads/{name}"
+            if name in seen or name in (protected, current) or not git(root, "rev-parse", "--verify", "-q", ref + "^{commit}"):
+                continue
+            seen.add(name)
+            if not had_own_commits(root, ref):
+                continue
+            into = next((t for t in targets if subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", ref, t],
+                                                              capture_output=True).returncode == 0), None)
+            if into:
+                rep.warn("log rows", f"{cfg['log']} has a row naming branch '{name}', already merged into "
+                         f"{into.replace('refs/heads/', '').replace('refs/remotes/', '')}",
+                         f"edit {cfg['log']} (drop or update that row), then: git branch -d {shlex.quote(name)}")
+
+
 def syntax_only(command):
     """For a plain `bash -n ...` / `sh -n ...` command that checks fewer files than it seems to, return
     (interpreter, args, why), else None. `why` is "several" (more than one file: only the first is read), "glob"
@@ -733,7 +778,7 @@ def check_settings(rep, root):
         problems += 1
         rep.warn(f"settings {event}", f"'{command}' runs a workflow script from outside .claude/gw/scripts/ "
                  f"(an older copy?), so it may run twice", "delete that entry from .claude/settings.json")
-    guard = any(isinstance(e, dict) and all(t in (e.get("matcher") or "") for t in PR_TOOLS)
+    guard = any(isinstance(e, dict) and all(_matches(e.get("matcher"), f"mcp__github__{t}") for t in PR_TOOLS)
                 and any(PR_GUARD in (h.get("command") or "") for h in e.get("hooks") or [] if isinstance(h, dict))
                 for e in hooks.get("PreToolUse") or [])
     if not guard:
@@ -914,7 +959,8 @@ def check_scout(rep, root, cfg):
     r = None
     try:
         r = subprocess.run([sys.executable, str(script), str(arch), "--root", str(root), "--json", "--no-inventory"],
-                           capture_output=True, text=True, timeout=60)
+                           capture_output=True, text=True,
+                           timeout=config.doctor_timeouts(cfg or {})["scout"])
         res = json.loads(r.stdout)
         if not isinstance(res, dict):
             raise ValueError("not an object")
@@ -1244,18 +1290,33 @@ def playwright_found():
                for d in os.environ.get("NODE_PATH", "").split(os.pathsep) if d)
 
 
-def imagemagick_webp():
+def imagemagick_webp(timeout=30):
     """The command (`magick`, else `convert`) whose `-list format` has WEBP, as render.mjs checks it; else None."""
     for command in ("magick", "convert"):
         if not shutil.which(command):
             continue
         try:
-            r = subprocess.run([command, "-list", "format"], capture_output=True, text=True, timeout=30)
+            r = subprocess.run([command, "-list", "format"], capture_output=True, text=True, timeout=timeout)
         except (OSError, subprocess.SubprocessError):
             continue
         if r.returncode == 0 and re.search(r"\bWEBP\b", r.stdout):
             return command
     return None
+
+
+FLATPAK_INFO = Path("/.flatpak-info")  # tests point it elsewhere with GW_FLATPAK_INFO
+
+
+def check_flatpak(rep, info=None):
+    """Warns when the session runs inside Flatpak: its sandbox hides the host's git, node and credentials."""
+    if info is None:
+        info = os.environ.get("GW_FLATPAK_INFO") or FLATPAK_INFO  # a test runs on a host that may be Flatpak
+    info = Path(info)
+    if info.exists():
+        rep.warn("flatpak", f"running inside a Flatpak sandbox ({info} exists): git, node and the SSH or gh "
+                 "credentials of the host may be missing or behave differently",
+                 "run the agent outside Flatpak, or give the sandbox access: flatpak override --user "
+                 "--filesystem=home --talk-name=org.freedesktop.Flatpak <app-id>")
 
 
 def check_media_folder(rep, root):
@@ -1274,7 +1335,7 @@ def check_media_folder(rep, root):
                  f"`Folder: {OLD_MEDIA_FOLDER}` in {MEDIA_NOTE} to keep it")
 
 
-def check_media_tools(rep, root):
+def check_media_tools(rep, root, cfg=None):
     """Only for a project that uses gw-media-content: node, Playwright and ImageMagick with WebP, which
     skills/gw-media-content/scripts/render.mjs needs (the machine running doctor is the one that renders)."""
     if not uses_media_content(root):
@@ -1292,7 +1353,7 @@ def check_media_tools(rep, root):
                  "folder nor from GW_PLAYWRIGHT_DIR",
                  "in the project: npm i -D playwright && npx playwright install chromium (then run from its folder, "
                  "or set GW_PLAYWRIGHT_DIR)")
-    command = imagemagick_webp()
+    command = imagemagick_webp(config.doctor_timeouts(cfg or {})["imagemagick"])
     if command:
         found.append(f"ImageMagick with WebP ({command})")
     else:
@@ -1319,6 +1380,32 @@ def check_related_tests(rep, cfg):
              'docs/en/config.md), or set "branchCheck": "full" to say so')
 
 
+def check_plan_ids(rep, root, cfg):
+    """B52: WARN when the plan files (`plan`) exist and have lines but none opens an entry whose id matches `taskId`:
+    `handoff.py next-id`, `clash` and the `Refs:` check then see no task. Quiet without a plan or with no plan file."""
+    plans = (cfg or {}).get("plan") or []
+    if not plans:
+        return
+    pattern = handoff.task_id_pattern(cfg)  # $GW_TASK_ID too, as next-id reads it (D179)
+    try:
+        entry = handoff.entry_regex(f"(?:{config.non_capturing(pattern)})", any_cell=True)
+    except (re.error, config.ConfigError):
+        return  # an invalid taskId is check_config's to report
+    texts = []
+    for p in plans:
+        path = root / p
+        for f in sorted(path.rglob("*.md")) if path.is_dir() else [path] if path.is_file() and path.suffix == ".md" else []:
+            texts.append(f.read_text(encoding="utf-8", errors="replace"))
+    if not any(t.strip() for t in texts):
+        return
+    if any(entry.match(line) for t in texts for line in t.splitlines()):
+        return
+    rep.warn("plan ids", f"no entry of the plan ({', '.join(plans)}) starts with an id that matches taskId "
+             f"`{pattern}`, so next-id and the Refs check see no task",
+             "set taskId in .claude/gw.json to the pattern the plan's ids follow (docs/en/config.md), or write the "
+             "ids at the start of a table cell or list item")
+
+
 GITHUB_REMOTE = re.compile(r"^(?:https?://(?:[^/@]+@)?|ssh://(?:[^/@]+@)?|[^/@:]+@)github\.com[:/]", re.I)
 
 
@@ -1328,7 +1415,7 @@ def github_remote(root):
     return url if url and GITHUB_REMOTE.match(url) else None
 
 
-def check_ci_access(rep, root):
+def check_ci_access(rep, root, cfg=None):
     """AGENTS.md asks to look at the CI of the last push when a block closes: with `origin` on GitHub, that needs `gh`
     (logged in) or a token in the environment (P5 of record retro-2026-10-25-antes-de-main-0-4-0.md). Never
     prints a token. No remote, or a remote elsewhere: nothing to check."""
@@ -1346,7 +1433,8 @@ def check_ci_access(rep, root):
     try:
         # Only github.com: another configured host (an expired GHE login) must not fail it.
         logged_in = subprocess.run(["gh", "auth", "status", "--hostname", "github.com"], capture_output=True,
-                                   text=True, timeout=10, cwd=str(root)).returncode == 0
+                                   text=True, timeout=config.doctor_timeouts(cfg or {})["gh"],
+                                   cwd=str(root)).returncode == 0
     except (OSError, subprocess.SubprocessError):
         logged_in = False
     if logged_in:
@@ -1468,6 +1556,28 @@ WORKFLOW_NAME = config.WORKFLOW_NAME
 is_workflow = config.is_workflow
 
 
+def check_local_names(rep, root, cfg):
+    """E114: warn early that the local list of private names is missing when privateCheck.requireNames would stop a
+    push to the protected branch (or harvest.py) later; a malformed list is a failure, as for private-check.py."""
+    settings = config.private_check(cfg) if cfg else None
+    if settings is None or settings["requireNames"] == "never":
+        return
+    try:
+        local = config.load_local(root, settings["localEnv"])
+    except config.ConfigError as exc:
+        rep.fail("private names", str(exc), f"python3 {HERE / 'config.py'} --root {root} local")
+        return
+    if local is None:
+        rep.warn("private names",
+                 f"no local list of private names ({config.LOCAL_REL.as_posix()} absent, ${settings['localEnv']} "
+                 f"unset) and privateCheck.requireNames is \"{settings['requireNames']}\", so the push to the "
+                 f"protected branch and harvest.py will stop",
+                 f"python3 {HERE / 'private-check.py'} --root {root} --init-local (cloud container: put the JSON "
+                 f"text, not a path, in ${settings['localEnv']}; or set requireNames to \"never\")")
+    else:
+        rep.ok("private names", f"{len(local.get('privateNames', []))} private name(s) in the local list")
+
+
 def check_workflow_clone(rep, root, cfg, workflow=None):
     """D158: WARN when review-scope.py would find no workflow copy (it needs one to tell what is `vendored`): the
     `--workflow` folder or $GW_WORKFLOW when given (a wrong one is a WARN, as review-scope.py fails on it), else
@@ -1484,21 +1594,22 @@ def check_workflow_clone(rep, root, cfg, workflow=None):
                      f"point {origin} at a clone: git clone --depth 1 {config.workflow_repository(cfg)} <DIR>, or unset it")
         return
     rel = config.workflow_clone(cfg)
-    if is_workflow(root / rel):
+    if config.find_workflow_clone(root, cfg):
         return
     why = "does not exist" if not (root / rel).is_dir() else "is not the workflow repo"
-    rep.warn("workflow clone", f"workflowClone points at {rel}, which {why}, so review-scope.py cannot tell "
-             "what is vendored and the review reads the whole diff",
-             f"git clone --depth 1 {config.workflow_repository(cfg)} {rel}, or set \"workflowClone\" in "
-             ".claude/gw.json to the folder of your clone")
-
-
-AGENT_FILES = (".claude/agents/gw-worker.md", ".claude/agents/gw-reviewer.md")
+    tried = ", ".join(str(c) for c in config.workflow_clone_candidates(root, cfg))
+    rep.warn("workflow clone", f"workflowClone points at {rel}, which {why}, and no workflowCloneAlso folder "
+             f"holds the workflow (tried: {tried}), so review-scope.py cannot tell what is vendored and the review "
+             "reads the whole diff",
+             f"git clone --depth 1 {config.workflow_repository(cfg)} {rel}, or set \"workflowClone\" (or "
+             "\"workflowCloneAlso\") in .claude/gw.json to the folder of your clone")
 
 
 def check_agent_files_ignored(rep, root):
     """D159: WARN when .gitignore leaves out an agent file the workflow installs (a commit then drops it)."""
-    found = git_ignored(root, [rel for rel in AGENT_FILES if (root / rel).is_file()])
+    import config
+    agent_files = [f".claude/agents/{name}.md" for name in config.subagent_agents(root)]  # subagentWorker, subagentReviewer
+    found = git_ignored(root, [rel for rel in agent_files if (root / rel).is_file()])
     if found:
         rep.warn("agents ignored", "git ignores subagent files, so a commit leaves them out and other clones lack "
                  "them: " + "; ".join(f"{rel} by {rule}" for rel, rule in found),
@@ -1517,21 +1628,25 @@ def run(root, workflow=None):
     check_worktrees(rep, root, cfg)
     check_worktree_links(rep, root, cfg)
     check_log(rep, root, cfg)
+    check_log_merged_rows(rep, root, cfg)
     check_commands(rep, root, cfg)
     check_ci(rep, root, cfg)
     check_workflow_lint(rep, root, cfg)
     check_generated(rep, root, cfg)
     check_front_snapshots(rep, root, cfg)
-    check_ci_access(rep, root)
+    check_ci_access(rep, root, cfg)
     check_settings(rep, root)
     check_subagents(rep, root)
     check_glossary(rep, root)
     check_instructions(rep, root, cfg)
     check_skill_tests(rep, root)
     check_test_dirs(rep, root, cfg)
+    check_flatpak(rep)
     check_media_folder(rep, root)
-    check_media_tools(rep, root)
+    check_media_tools(rep, root, cfg)
     check_related_tests(rep, cfg)
+    check_plan_ids(rep, root, cfg)
+    check_local_names(rep, root, cfg)
     check_workflow_clone(rep, root, cfg, workflow)
     check_agent_files_ignored(rep, root)
     proposals = check_proposals(rep, root)

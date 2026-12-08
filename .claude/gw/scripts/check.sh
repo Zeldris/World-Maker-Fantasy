@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# galivelop-workflow v0.9.0
+# galivelop-workflow v0.10.2
 # Runs the project's `check` (every command of .claude/gw.json, prefixed by `checkWrapper` exactly as the pre-push
 # does) at the repo root with GW_PUSH_PROTECTED=false, stopping at the first failure, then prints a summary (each
 # command, ok/FAILED, seconds) and ends with one line `CHECK <ok|FAILED>: <what failed>`.
@@ -83,9 +83,18 @@ key=""
 inputs=""
 input_paths=""
 tree_before=""
+ignore_paths=""
 if [ "${GW_CHECK_CACHE:-}" != "0" ] && [ -f "$helper" ]; then  # any failure of the cache only means no recording
   # Its reason for not giving a tree (a skip-worktree entry, a modified submodule) goes to stderr: the check still runs.
   tree_before="$(bash "$helper" worktree-tree)" || tree_before=""
+  # B58: files hooks append on their own (checkCacheIgnore, the token ledger) are left out of the key; no list, no key.
+  ignore_paths=""
+  if [ -n "$tree_before" ]; then
+    { ignore_paths="$(python3 "$config" --root "$root" get checkCacheIgnore)" \
+      && tree_before="$(printf '%s\n' "$ignore_paths" | bash "$helper" strip "$tree_before")"; } || {
+      tree_before=""
+      echo "check: cannot leave the files of 'checkCacheIgnore' out of the key (see above), so this green is not recorded; fix the config: python3 $config --root $root validate" >&2; }
+  fi
   if [ -n "$tree_before" ]; then
     # E23: the ignored files the check reads (checkCacheInputs) are part of the key, as the tree does not see them.
     # A list that cannot be read means no recording (fail closed), not a key without the inputs.
@@ -103,7 +112,22 @@ common="$(git rev-parse --git-common-dir 2>/dev/null)" && common="$(cd "$common"
 gwdir="$common/gw"
 mkdir -p "$gwdir" 2>/dev/null || fail "cannot create $gwdir; make the git dir writable, e.g. chmod u+w $common"
 sha="$(git rev-parse --short=12 HEAD 2>/dev/null)" || sha="nohead"
-[ -z "$(git status --porcelain 2>/dev/null | head -n 1)" ] || sha="$sha-dirty"
+# E150: files of checkCacheIgnore (the token ledger) do not make the tree "dirty".
+ign_list="$(python3 "$config" --root "$root" get checkCacheIgnore 2>/dev/null)" || ign_list=""
+dirty_any=""
+while IFS= read -r changed; do
+  [ -n "$changed" ] || continue
+  changed="${changed#???}"
+  case "
+$ign_list
+" in *"
+$changed
+"*) continue ;; esac
+  dirty_any=1; break
+done <<EOF2
+$(git status --porcelain --untracked-files=all 2>/dev/null)
+EOF2
+[ -z "$dirty_any" ] || sha="$sha-dirty"
 log="${GW_CHECK_LOG:-$gwdir/check-$sha.log}"
 case "$log" in /*) ;; *) log="$orig_pwd/$log" ;; esac
 case "$log" in
@@ -262,7 +286,7 @@ if [ -z "$key" ]; then
     finish_ok "check: all green (not recorded for the pre-push: the cache is unavailable, see above; after fixing it: bash $0)"
   fi
 fi
-tree_after="$(bash "$helper" worktree-tree 2>/dev/null)" || tree_after=""
+tree_after="$(bash "$helper" worktree-tree 2>/dev/null)" && tree_after="$(printf '%s\n' "$ignore_paths" | bash "$helper" strip "$tree_after" 2>/dev/null)" || tree_after=""
 if [ "$tree_after" != "$tree_before" ]; then
   finish_ok "check: all green, but the work tree changed during the run (${tree_before:0:7} -> ${tree_after:0:7}); not recorded, so the next push runs the check again. To record it: bash $0"
 fi

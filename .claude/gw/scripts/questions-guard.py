@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# galivelop-workflow v0.9.0
+# galivelop-workflow v0.10.2
 """PreToolUse hook on Edit, Write, MultiEdit and NotebookEdit (C4, C5, `modes.questions`): editing code while the current
 task has open questions in the questions file (questions.py) is blocked (restrictive mode) or warned about (guide mode).
 
@@ -175,14 +175,22 @@ def load(top):
 
 
 def is_code(rel, top, cfg):
-    """True unless `rel` is content, by the project's is-code.sh (or the same rule in Python when it has none); a
-    failure counts as code (the safe side)."""
-    for candidate in (Path(top) / ".claude" / "gw" / "scripts" / "is-code.sh", Path(top) / "scripts" / "is-code.sh"):
+    """True unless `rel` is content, by the workflow's own is-code.sh next to this hook when the hook lives in the repo
+    `top` (is-code.sh roots itself from its own path), else the same rule in Python; a failure counts as code (the
+    safe side). Never a `scripts/is-code.sh` of the project: in a repo that does not use the workflow that would run
+    any script of that name on each Edit or Write (D5, E28)."""
+    real_top = os.path.realpath(str(top))
+    try:
+        inside = os.path.commonpath([os.path.realpath(HERE), real_top]) == real_top
+    except ValueError:  # another drive (Windows)
+        inside = False
+    for candidate in ([Path(HERE) / "is-code.sh"] if inside else []):
         if candidate.is_file():
             try:
                 r = subprocess.run(["bash", str(candidate), "--list", rel], cwd=str(top), capture_output=True, text=True,
                                    env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
-                                   stdin=subprocess.DEVNULL, timeout=30)
+                                   stdin=subprocess.DEVNULL,
+                                   timeout=config.questions(cfg)["isCodeTimeout"])
             except (OSError, subprocess.TimeoutExpired):
                 return True
             return r.returncode != 0 or rel in r.stdout.splitlines()
@@ -249,6 +257,34 @@ def home_root(event):
         return config.git_toplevel(cwd) if isinstance(cwd, str) and os.path.isabs(cwd) else None
 
 
+def questions_file(top, cfg):
+    """(main worktree, questions file): the MAIN worktree's file, by its own config when it can be read."""
+    root = main_worktree(top)
+    qcfg, qbroken = (cfg, None) if same_dir(root, top) else load(root)
+    qcfg = cfg if qbroken else qcfg
+    return root, Path(root) / config.questions_path(qcfg)
+
+
+def is_questions_file(path, qfile):
+    if os.path.exists(path):
+        return same_dir(path, qfile)
+    return os.path.normcase(path) == os.path.normcase(os.path.realpath(qfile))
+
+
+def would_deny(top, rel, path, cfg, task_id):
+    """True when this guard, with a readable config, denies the edit of `path` (`rel` in the worktree `top`) for task
+    `task_id`: scope-guard.py asks before it records anything about an edit that will not happen (C13 n.9)."""
+    if not config.modes(cfg)["questions"]:
+        return False
+    qfile = questions_file(top, cfg)[1]
+    if is_questions_file(path, qfile) or not is_code(rel, top, cfg):
+        return False
+    try:
+        return bool(questions.open_for_task(qfile, task_id))
+    except (questions.QuestionsError, OSError, UnicodeDecodeError):
+        return True  # restrictive mode fails closed on it
+
+
 def main():
     event = read_event()
     if event is not None and event.get("tool_name") not in TOOLS:
@@ -263,12 +299,8 @@ def main():
     cfg, broken = load(top)
     if broken and rel == ".claude/gw.json":
         return 0  # the way to fix it
-    root = main_worktree(top)
-    qcfg, qbroken = (cfg, None) if same_dir(root, top) else load(root)
-    qcfg = cfg if qbroken else qcfg
-    qfile = Path(root) / config.questions_path(qcfg)
-    if rel is not None and (same_dir(path, qfile) if os.path.exists(path) else
-                            os.path.normcase(path) == os.path.normcase(os.path.realpath(qfile))):
+    root, qfile = questions_file(top, cfg)
+    if rel is not None and is_questions_file(path, qfile):
         return 0  # the questions file itself
     if rel is not None and not is_code(rel, top, cfg):
         return 0  # documentation and content

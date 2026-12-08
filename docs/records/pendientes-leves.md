@@ -103,3 +103,7 @@ Los dos de `iaRegistro.ts`, cerrados con ~~`QA-520`~~ ✅ 2026-11-20.
 
 - `worldFacts.ts` (~167): la dimensión 1024 no se valida; con `OLLAMA_MODEL_EMBEDDINGS` de otro tamaño, el re-embebido falla en cada arranque y `appendSessionFacts` lanza en cada turno con hechos nuevos. Arreglo: comprobar `vector.length === 1024` en un solo punto, con un error que nombre la variable.
 - `server.ts` (~109): el re-embebido de todas las partidas arranca a la vez que el precalentamiento y comparte `embedQueue` con el RAG; contamina la medición de `QA-523` (cada instantánea anterior a la migración vuelve a vaciar los vectores): medir tras el log «Re-embebidos N hechos».
+
+## Pendientes leves de la revisión de la actualización del flujo a v0.10.0 (2026-11-29)
+
+- `.github/workflows/ci.yml` (propio del proyecto) sigue con las acciones por etiqueta (`actions/checkout@v4`, `setup-node@v4`) y con credenciales persistidas; `check.yml` (del flujo, E28) ya las fija por SHA con `persist-credentials: false`. Igualarlo.
