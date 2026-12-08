@@ -1,6 +1,6 @@
 # Retro · `/gw-update` 0.10.1 → 0.10.2 (`claude/gw-update-0.10.1`, 2026-12-08)
 
-**Estado:** sin decidir; la usuaria decide P1, P2 y G1-G3.
+**Estado:** decidida por la usuaria (2026-12-08): P1 aplazada a su propia rama; P2 aprobada (`QA-551` en `roadmap-front.md`); G1-G3 aprobadas para `gw-harvest`.
 
 Sesión corta, en la misma rama y el mismo PR #109 (Q-30): ensayo, cuatro preguntas (Q-27…Q-30, todas «a»), `--update`,
 entrada vieja de `review-before-main.sh` quitada de `.claude/settings.json`, marcas a v0.10.2. Doctor sin FAIL,
