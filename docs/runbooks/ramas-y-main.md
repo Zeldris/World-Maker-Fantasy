@@ -1,6 +1,16 @@
 <!-- Sacado de AGENTS.md el 2026-11-02 (aviso de tamaño del doctor); AGENTS.md enlaza aquí. -->
 # Ramas y `main`: los casos especiales
 
+## Camino a `main`: rama de trabajo → rama de versión → `main` (usuaria, 2026-12-08, `QA-552`)
+
+A partir de ahora, todo el trabajo va así: **rama de trabajo → PR → rama de versión → PR → `main`**.
+
+- Cada rama de trabajo (`claude/<tema>`) abre su PR contra la rama de versión del hito en curso, nunca contra `main`.
+- Cuando la versión está lista, la rama de versión abre su PR contra `main`, con la confirmación de la usuaria y el CI
+  en verde, como hasta ahora.
+- Por decidir (Q-34…Q-37 de `docs/questions.md`): nombre de la rama de versión, dónde se hacen las tres fases,
+  ajuste de los ganchos (`QA-552`) y qué pasa con los PR abiertos contra `main`.
+
 Lo general (cada sesión su rama, merge y nunca rebase, a `main` con confirmación y CI en verde) está en
 [`AGENTS.md`](../../AGENTS.md#ramas-y-main). Aquí, los casos que solo tocan a algunas tareas.
 

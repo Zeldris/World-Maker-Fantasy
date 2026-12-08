@@ -299,3 +299,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a: aprobar G1-G3 para gw-harvest
 - Answer: a
 - Answered: 2026-12-08
+
+## Q-34
+- Refs: QA-552
+- Status: open
+- Asked: 2026-12-08
+- Question: Nombre de la rama de versión: a) `version/<hito>` (ahora `version/0.3`), una por hito; b) `develop` fija para todo; c) otro
+- Recommendation: a
+
+## Q-35
+- Refs: QA-552
+- Status: open
+- Asked: 2026-12-08
+- Question: Revisión: a) fase 1 (/code-review) en cada PR de trabajo → versión, y las tres fases (código, entorno+retro, cierre con marca) en el PR versión → main; b) las tres fases en los dos PR; c) solo en versión → main
+- Recommendation: a
+
+## Q-36
+- Refs: QA-552
+- Status: open
+- Asked: 2026-12-08
+- Question: QA-552, ajustar el flujo: a) tarea nueva en el 0.3 para que los ganchos traten también `version/*` como protegida (solo por PR, CI en verde; toca .claude/gw.json y ganchos, lo confirmas tú) y propuesta a gw-harvest; b) solo de palabra, sin ganchos
+- Recommendation: a
+
+## Q-37
+- Refs: QA-552
+- Status: open
+- Asked: 2026-12-08
+- Question: PR abiertos contra main (#109 de esta rama): a) #109 sigue a main tal cual (ya revisado, es del flujo) y la regla rige desde la siguiente rama; b) reapuntarlo a la rama de versión
+- Recommendation: a
