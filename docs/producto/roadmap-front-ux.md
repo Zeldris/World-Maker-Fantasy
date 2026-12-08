@@ -411,6 +411,11 @@ Diseño completo en [`diseno-interfaz-marca.md`](diseno-interfaz-marca.md) (de g
   `og:image` y hero, sin imagen todavía.
   ✅ 2026-11-16: revisión de código y retro antes de main; pendiente: piezas sin sitio (esquina de oro, captura,
   insignia, marcos de retrato y barras) y favicon, logo y hero.
+  🚧 2026-12-08: Petición gvsd `P-qj8m1p` de galivelop-image-generator, aceptada por el usuario (Q-47); tras la ronda
+  local 3. Hacer: traer las piezas aprobadas que faltan (raíz de `piloto/tarkor-final/`, no `pendiente/`):
+  pestaña Reputación (q1656), fase fin (q1374), hambre (q1833) y las categorías `ux41-17-*`; favicon provisional con el
+  icono de Tarkor del Portal (`public/proyectos/tarkor/icono.svg`, #E0703A) hasta el `ux41-21`; `og:image` (la 23,
+  cielo) y `<link rel="icon">` en `frontend/index.html`. Entrega: `gvsd deliver P-qj8m1p --commit <sha>`.
 
 ---
 

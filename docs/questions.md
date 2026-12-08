@@ -419,21 +419,27 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-47
 - Refs: UX-41, MAP-19, CFG-43
-- Status: open
+- Status: answered
 - Asked: 2026-12-08
 - Question: Petición gvsd P-qj8m1p (galivelop-image-generator): resto de UX-41 (pestana-reputacion, fase-fin, hud-hambre, categorías ux41-17-*), favicon (hoy el de Vite) y og:image en frontend/index.html. ¿Aceptar o rechazar?
 - Recommendation: a) Aceptar como parte de UX-41, que ya es excepción a la regla de las pruebas (2026-11-10): copiar las ux41-* aprobadas (raíz de tarkor-final, no pendiente/), favicon provisional del Portal (#E0703A) y og:image + link rel=icon en frontend/index.html. Coste: una sesión corta (sonnet), solo assets y HTML. Se hace tras la ronda local 3, como QA-553.
+- Answer: ok
+- Answered: 2026-12-08
 
 ## Q-48
 - Refs: UX-41, MAP-19, CFG-43
-- Status: open
+- Status: answered
 - Asked: 2026-12-08
 - Question: Petición gvsd P-7k6wsx (galivelop-image-generator): 26 piezas del mapa de Helek (MAP-19: texturas 01, 02, 07, 08, 10, 11, 46; 17 iconos; cartela 40) y cambios al pedido original. ¿Aceptar o rechazar?
 - Recommendation: a) Aceptar como avance de MAP-19 (🚧, hito 0.3), tras la ronda: traer las 26 piezas al front del mapa y aplicar los cambios a docs/producto/pedido-imagenes-mapa.md (sin «Negativo», perfiles nuevos, #39 y #43 sin «star»). Coste: medio (cablear texturas e iconos en el front del mapa y probarlo jugando). b) Aceptar solo los cambios al pedido ahora y las piezas al volver al roadmap.
+- Answer: a
+- Answered: 2026-12-08
 
 ## Q-49
 - Refs: UX-41, MAP-19, CFG-43
-- Status: open
+- Status: answered
 - Asked: 2026-12-08
 - Question: Petición gvsd P-ww0pzr (galivelop-image-generator): pasar el front del generador de imágenes (image-generator/interfaz) del tema claro al oscuro de la marca de Tarkor. ¿Aceptar o rechazar?
 - Recommendation: a) Aceptar, tras la ronda: tema oscuro único en image-generator/interfaz/index.html (madera 950 #1b130c, paneles 900, texto hueso, oro #b8862b, cabecera noche con filete de oro, Cinzel). Coste: bajo, un solo archivo de CSS; es la interfaz local de imágenes (CFG-43), no el juego.
+- Answer: ok
+- Answered: 2026-12-08
