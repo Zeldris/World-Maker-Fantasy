@@ -106,8 +106,8 @@ cada estado, con `python3 tools/qa/marca-hallazgo.py --lista <grupo>` (`QA-322`)
 ## Ramas y `main`
 
 - Se trabaja en la rama que indique la bitácora (o la que asigne la sesión, que se apunta nada más empezar).
-- **Camino a `main`** (usuaria, 2026-12-08, `QA-552`): rama de trabajo → PR → rama de versión → PR → `main`. Ninguna
-  rama de trabajo va directa a `main`; nombre de la rama de versión y fases de revisión de cada PR, en `ramas-y-main.md`.
+- **Camino a `main`** (usuaria, 2026-12-08, `QA-552`): rama de trabajo → PR → rama de versión → PR → `main`. La de versión es
+  `version/<hito>`; ninguna de trabajo va directa a `main`. Revisión de cada PR, en `ramas-y-main.md`.
 - **Cada sesión, su propia rama** (`QA-136`): dos sesiones a la vez nunca suben a la misma. Si la de la bitácora ya la
   usa otra, crea `claude/<tema>` desde ella con su fila «Tarea en curso · `<rama>`» y escribe solo en esa fila; vuelve
   por `git merge` antes del PR. Para tocar una fila compartida (`QA-145`), `GW_SHARED_LOG=1` en el commit y en el push.
