@@ -236,3 +236,31 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) se quedan en «no se juega», como las 32 de Q-17; el 0.7 tiene su fase de pruebas
 - Answer: a
 - Answered: 2026-11-26
+
+## Q-27
+- Refs:
+- Status: open
+- Asked: 2026-12-08
+- Question: gw-update 0.10.2: ¿aplico apply.py --update (114 archivos del flujo, changelog.py y gvsd.py nuevos, version a 0.10.2 en .claude/gw.json, una entrada nueva del gancho review-before-main en .claude/settings.json y los ganchos de .githooks/)? a) sí; b) no
+- Recommendation: a: sí, aplicarlo
+
+## Q-28
+- Refs:
+- Status: open
+- Asked: 2026-12-08
+- Question: gw-update 0.10.2: tras el --update, ¿quito de .claude/settings.json la entrada vieja de review-before-main.sh (matcher ^mcp__github__…|^Bash$)? La nueva (^mcp__.*github.*__|^Bash$) ya la cubre; si se quedan las dos, el gancho corre dos veces en cada Bash. a) quitarla; b) dejar las dos
+- Recommendation: a: sí, quitar la entrada vieja
+
+## Q-29
+- Refs:
+- Status: open
+- Asked: 2026-12-08
+- Question: gw-update 0.10.2: en AGENTS.md la plantilla cambia la línea de branchCheck por {{branchCheck}} con la explicación de related/full. El texto del proyecto («solo los tests relacionados») ya cuadra con branchCheck: related en .claude/gw.json. a) mantener el del proyecto y subir solo la marca (también en CLAUDE.md, REVIEW.md, GLOSSARY.md y las tres notas); b) tomar el de la plantilla
+- Recommendation: a: mantener el texto del proyecto y subir solo la marca
+
+## Q-30
+- Refs:
+- Status: open
+- Asked: 2026-12-08
+- Question: gw-update 0.10.2: el PR #109 (0.10.0 → 0.10.1) sigue abierto y main no se ha movido. a) seguir en claude/gw-update-0.10.1 y en el mismo PR; b) rama y PR nuevos
+- Recommendation: a: seguir en esta rama y en el PR #109, que pasa a ser 0.10.0 → 0.10.2
