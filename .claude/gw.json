@@ -121,5 +121,8 @@
   "taskRecord": {
     "enabled": true
   },
-  "workflowClone": "../galivelop-workflow"
+  "workflowClone": "../galivelop-workflow",
+  "gvsd": {
+    "enabled": true
+  }
 }
