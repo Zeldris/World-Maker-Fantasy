@@ -1,4 +1,4 @@
-<!-- galivelop-workflow v0.10.0 -->
+<!-- galivelop-workflow v0.10.2 -->
 # opt-tokens — notas del proyecto
 
 Las lee la skill `gw-opt-tokens` antes de proponer nada, y se actualizan cuando la usuaria aprueba un cambio. El flujo
@@ -144,6 +144,10 @@ del juego (tiempos, modelos locales, RAG) no es de esta skill: es de `gw-opt-ai`
   la siguiente pasada comprueba con `measure.py` que el arranque fijo baja. **Comprobado: no baja** (`/gw-update`
   a v0.10.0, 2026-11-29): ~86k por llamada, el 75 %; la denegación impide llamar a sus herramientas, pero su descripción
   sigue en el arranque. No se propone otra denegación; la palanca sigue siendo desconectar en claude.ai.
+  Medida de `/gw-update` a v0.10.1 (2026-12-03): ~88k por llamada, el 79 % de 3,0M en 27 llamadas; sin propuesta nueva.
+  Medida de `/gw-update` a v0.10.2 (2026-12-08): ~81k por llamada, el 74 % de 3,2M en 29 llamadas; el resto, 0,85M (lo más
+  pesado, la salida de `apply.py --dry-run --summary` con el CHANGELOG entero de la versión, ya resuelto en el flujo con
+  `changelog.py`). La «alarma de bucle» del inicio era falsa (medía el arranque fijo); la 0.10.2 ya mide solo lo controlable.
 - **Avisos que no frenan** (`/gw-opt-tokens` de `QA-532`, 2026-11-26): con `aviso-lectura.py` (`QA-349`) en marcha, la
   principal leyó `traspaso.md` 13 veces (184k arrastrados) y `plan-comprobacion-puerta.md` 8 (110k); `21-roadmap.md`,
   13 (91k), ya en el aviso (`QA-540`). Si vuelve a pasar, el siguiente paso es contar los avisos ignorados, no otro aviso.

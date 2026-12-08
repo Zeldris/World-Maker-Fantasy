@@ -236,3 +236,102 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) se quedan en «no se juega», como las 32 de Q-17; el 0.7 tiene su fase de pruebas
 - Answer: a
 - Answered: 2026-11-26
+
+## Q-27
+- Refs:
+- Status: answered
+- Asked: 2026-12-08
+- Question: gw-update 0.10.2: ¿aplico apply.py --update (114 archivos del flujo, changelog.py y gvsd.py nuevos, version a 0.10.2 en .claude/gw.json, una entrada nueva del gancho review-before-main en .claude/settings.json y los ganchos de .githooks/)? a) sí; b) no
+- Recommendation: a: sí, aplicarlo
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-28
+- Refs:
+- Status: answered
+- Asked: 2026-12-08
+- Question: gw-update 0.10.2: tras el --update, ¿quito de .claude/settings.json la entrada vieja de review-before-main.sh (matcher ^mcp__github__…|^Bash$)? La nueva (^mcp__.*github.*__|^Bash$) ya la cubre; si se quedan las dos, el gancho corre dos veces en cada Bash. a) quitarla; b) dejar las dos
+- Recommendation: a: sí, quitar la entrada vieja
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-29
+- Refs:
+- Status: answered
+- Asked: 2026-12-08
+- Question: gw-update 0.10.2: en AGENTS.md la plantilla cambia la línea de branchCheck por {{branchCheck}} con la explicación de related/full. El texto del proyecto («solo los tests relacionados») ya cuadra con branchCheck: related en .claude/gw.json. a) mantener el del proyecto y subir solo la marca (también en CLAUDE.md, REVIEW.md, GLOSSARY.md y las tres notas); b) tomar el de la plantilla
+- Recommendation: a: mantener el texto del proyecto y subir solo la marca
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-30
+- Refs:
+- Status: answered
+- Asked: 2026-12-08
+- Question: gw-update 0.10.2: el PR #109 (0.10.0 → 0.10.1) sigue abierto y main no se ha movido. a) seguir en claude/gw-update-0.10.1 y en el mismo PR; b) rama y PR nuevos
+- Recommendation: a: seguir en esta rama y en el PR #109, que pasa a ser 0.10.0 → 0.10.2
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-31
+- Refs:
+- Status: answered
+- Asked: 2026-12-08
+- Question: Retro 0.10.2, P1: AGENTS.md en 183 líneas. a) seguir aplazada a su propia rama; b) hacerla ahora
+- Recommendation: a: aplazar a su rama
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-32
+- Refs:
+- Status: answered
+- Asked: 2026-12-08
+- Question: Retro 0.10.2, P2: QA-551, barrido de los 3 leves de tools/roadmap/resolver-conflicto.py para cuando se vuelva al roadmap. a) aprobar; b) rechazar
+- Recommendation: a: aprobar QA-551
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-33
+- Refs:
+- Status: answered
+- Asked: 2026-12-08
+- Question: Retro 0.10.2, G1-G3 para el flujo (ledger y Stop de la nube, aviso de otro repo en gw-update, before-stop.py sin ver el ci-status --wait). a) aprobar las tres para gw-harvest; b) elegir
+- Recommendation: a: aprobar G1-G3 para gw-harvest
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-34
+- Refs: QA-552
+- Status: answered
+- Asked: 2026-12-08
+- Question: Nombre de la rama de versión: a) `version/<hito>` (ahora `version/0.3`), una por hito; b) `develop` fija para todo; c) otro
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-35
+- Refs: QA-552
+- Status: answered
+- Asked: 2026-12-08
+- Question: Revisión: a) fase 1 (/code-review) en cada PR de trabajo → versión, y las tres fases (código, entorno+retro, cierre con marca) en el PR versión → main; b) las tres fases en los dos PR; c) solo en versión → main
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-36
+- Refs: QA-552
+- Status: answered
+- Asked: 2026-12-08
+- Question: QA-552, ajustar el flujo: a) tarea nueva en el 0.3 para que los ganchos traten también `version/*` como protegida (solo por PR, CI en verde; toca .claude/gw.json y ganchos, lo confirmas tú) y propuesta a gw-harvest; b) solo de palabra, sin ganchos
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-08
+
+## Q-37
+- Refs: QA-552
+- Status: answered
+- Asked: 2026-12-08
+- Question: PR abiertos contra main (#109 de esta rama): a) #109 sigue a main tal cual (ya revisado, es del flujo) y la regla rige desde la siguiente rama; b) reapuntarlo a la rama de versión
+- Recommendation: a
+- Answer: a
+- Answered: 2026-12-08
