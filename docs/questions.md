@@ -461,3 +461,12 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Aceptarla: el «antes» ya, el «después» con UX-41
 - Answer: ok
 - Answered: 2026-12-24
+
+## Q-52
+- Refs: P-16n512
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Aceptas la Petición P-16n512 de galivelop-social-manage (los AppImage, en ~/Desktop/galivelop-apps/ y con el logo de su app)?
+- Recommendation: Aceptarla: apuntar la regla en el documento del instalador
+- Answer: si
+- Answered: 2026-12-24

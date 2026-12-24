@@ -304,7 +304,7 @@ en CI, y la latencia está medida. Se etiqueta `v0.1.0-alpha`.
 **Roadmaps temáticos en este hito:** resolución y ventana nativas con Tauri, sonido, calidad (`QA`), cronista propio destilado; voces (`VOZ-11`) y la comprobación de imágenes, mapa y voces de toda Berig. Ver [Mapa de roadmaps](#qué-entra-en-cada-hito).
 
 
-- **Instalador** (investigación en [20-instalador-distribuible.md](../arquitectura/20-instalador-distribuible.md)). **[A]**
+- **Instalador** (investigación en [20-instalador-distribuible.md](../arquitectura/20-instalador-distribuible.md); carpeta e icono del AppImage, en su sección 7). **[A]**
 - **Narrador local afinado** (guía en [fine-tuning-ia-local.md](../ia/fine-tuning-ia-local.md)):
   dataset de partidas reales, con el vocabulario del lore actual ("brillo de aurora", Holdo…). **[A]**
 - **Curvas dinámicas** (§ 9 del diseño X4): pasada de *grounding* sobre movimiento en zona,

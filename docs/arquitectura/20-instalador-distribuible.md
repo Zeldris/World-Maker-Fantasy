@@ -115,5 +115,20 @@ funciona igual contra SQLite sin cambios.
    trabajo por terminado — el resto del proyecto sigue el mismo criterio de "probar en vivo, no solo
    que compile" para cualquier cambio de esta envergadura.
 
+7. Dejar el AppImage de Linux donde y como dice la sección 7.
+
 Nada de esto está calendarizado ni decidido — queda aquí documentado para no perder la
 investigación cuando se decida (o no) seguir adelante.
+
+## 7. Regla fija: carpeta e icono del AppImage
+
+Decidido por el usuario (2026-12-24, Petición gvsd `P-16n512`), igual para todas sus apps. Hoy no hay AppImage de Tarkor:
+se aplica cuando lo haya.
+
+- **Carpeta:** el AppImage vive en `~/Desktop/galivelop-apps/`. La orden de construcción o el instalador lo deja ahí y
+  crea la carpeta si no existe.
+- **Una sola copia:** la entrada de menú, el icono y la actualización apuntan a esa ruta; actualizar reemplaza el archivo
+  ahí, sin copias en otros sitios.
+- **Icono** (archivo, menú y ventana): el de Tarkor del Portal, `public/proyectos/tarkor/icono.svg` de
+  `Portal-Galivelop`, hasta que llegue el logo definitivo de `UX-41`. Nunca `frontend/public/favicon.svg` mientras sea
+  el de la plantilla de Vite.
