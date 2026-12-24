@@ -443,3 +443,21 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: a) Aceptar, tras la ronda: tema oscuro único en image-generator/interfaz/index.html (madera 950 #1b130c, paneles 900, texto hueso, oro #b8862b, cabecera noche con filete de oro, Cinzel). Coste: bajo, un solo archivo de CSS; es la interfaz local de imágenes (CFG-43), no el juego.
 - Answer: ok
 - Answered: 2026-12-08
+
+## Q-50
+- Refs: P-kx8mks
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Aceptas la Petición P-kx8mks de galivelop-evaluator (T16: --texto-embebido titulo+tipo+etiquetas en reindex-lore, con cuatro corridas en la Deck)?
+- Recommendation: Aceptarla y hacerla tras la ronda local 3, sobre lo de claude/gve-rag
+- Answer: ok
+- Answered: 2026-12-24
+
+## Q-51
+- Refs: P-rm65sz
+- Status: answered
+- Asked: 2026-12-24
+- Question: ¿Aceptas la Petición P-rm65sz de galivelop-social-manage (capturas del menú antes y después del icono de Reputación)?
+- Recommendation: Aceptarla: el «antes» ya, el «después» con UX-41
+- Answer: ok
+- Answered: 2026-12-24

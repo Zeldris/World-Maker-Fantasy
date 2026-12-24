@@ -416,6 +416,10 @@ Diseño completo en [`diseno-interfaz-marca.md`](diseno-interfaz-marca.md) (de g
   pestaña Reputación (q1656), fase fin (q1374), hambre (q1833) y las categorías `ux41-17-*`; favicon provisional con el
   icono de Tarkor del Portal (`public/proyectos/tarkor/icono.svg`, #E0703A) hasta el `ux41-21`; `og:image` (la 23,
   cielo) y `<link rel="icon">` en `frontend/index.html`. Entrega: `gvsd deliver P-qj8m1p --commit <sha>`.
+  🚧 2026-12-24: Petición gvsd `P-rm65sz` de galivelop-social-manage, aceptada por el usuario (Q-51): capturas del menú
+  antes y después del icono de Reputación, para un vídeo. El «antes» está entregado por el hilo
+  (`logs/ux41/antes-2026-12-24/`, no borrar). **Queda** el «después» al poner el icono: la misma pantalla a 2560×1440 y
+  su recorte, por `gvsd reply P-rm65sz` con el commit.
 
 ---
 
