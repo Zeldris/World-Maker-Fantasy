@@ -470,3 +470,37 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 - Recommendation: Aceptarla: apuntar la regla en el documento del instalador
 - Answer: si
 - Answered: 2026-12-24
+
+## Q-53
+- Refs: P-1pc2qm
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Aceptas la Petición P-1pc2qm de galivelop-social-manage (material de la historia de Ulkha y Gistera)?
+- Recommendation: Aceptarla: plazo 2027-01-12
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-54
+- Refs: P-ra72w0
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Aceptas la Petición P-ra72w0 de galivelop-social-manage (partida grabada de Gorhorn y la jauría)?
+- Recommendation: Aceptarla: plazo 2027-01-04; antes, probar si la jauría abre combate
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-55
+- Refs: P-8x3z4q
+- Status: answered
+- Asked: 2026-12-25
+- Question: ¿Aceptas la Petición P-8x3z4q de galivelop-social-manage (la promesa de Gorhorn, en su ficha y en el canon)?
+- Recommendation: Aceptarla: plazo 2026-12-30
+- Answer: ok
+- Answered: 2026-12-25
+
+## Q-56
+- Refs: QA-557
+- Status: open
+- Asked: 2026-12-25
+- Question: El canon dice que Gorhorn escapó de la aniquilación y no que estuviera ante los cuerpos: ¿qué frase vale para la promesa?
+- Recommendation: a) «Ante lo que quedó de su clan, Gorhorn prometió…»: encaja con que escapara con un trozo del gran tótem y no añade una escena nueva. b) Mantener «Ante los cuerpos de los suyos» y añadir al canon que volvió tras la incursión, antes de irse
