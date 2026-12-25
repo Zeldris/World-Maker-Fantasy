@@ -54,7 +54,7 @@ Sincronizado: 2026-10-06. `*` = aprobado, sin código.
 | ~3.900-3.950 | Guerra de la Isla Cambiante, la más letal de la historia. Se sella la isla (sello de contención). |
 | ~3.950-4.005 | La Paz Templada. |
 | ~3.990 | Nace Gorhorn. |
-| 4.000 | Segundo golpe: revuelta del padre de Gorhorn; los Goirntes aniquilan a los Maktor y los Serhu miran. Gorhorn, con 10 años, escapa. |
+| 4.000 | Segundo golpe: revuelta del padre de Gorhorn; los Goirntes aniquilan a los Maktor y los Serhu miran. Gorhorn, con 10 años, escapa; ante lo que quedó de su clan promete que el nombre de los Maktor se recordará y que algún día ningún orco vivirá bajo el yugo de otro (lo mueven el honor y esa promesa, no la venganza). |
 | 4.000-4.010 | Los años perdidos de Gorhorn: esclavo 4 años de los Goirntes, 1 año con los Faerus de Kegi, 3 meses en las minas Helsig. |
 | ~4.006-4.008 | El Claro de la Manada, arrasado por la magia salvaje liberada con la ruptura del sello; se rompe la manada de Riko; aparecen criaturas mutadas en los límites del Margen. |
 | ~4.005-4.008 | El Detonante: los radicales asaltan la isla, que desaparece; aparece tierra nueva al norte y un muro de obsidiana. Guerra Vaelira-Berig. Se forma la Concordia de Hierro. |

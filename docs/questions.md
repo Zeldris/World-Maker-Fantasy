@@ -500,7 +500,9 @@ file (format: header of scripts/questions.py). Answer by number: `questions.py a
 
 ## Q-56
 - Refs: QA-557
-- Status: open
+- Status: answered
 - Asked: 2026-12-25
 - Question: El canon dice que Gorhorn escapó de la aniquilación y no que estuviera ante los cuerpos: ¿qué frase vale para la promesa?
 - Recommendation: a) «Ante lo que quedó de su clan, Gorhorn prometió…»: encaja con que escapara con un trozo del gran tótem y no añade una escena nueva. b) Mantener «Ante los cuerpos de los suyos» y añadir al canon que volvió tras la incursión, antes de irse
+- Answer: a
+- Answered: 2026-12-25
