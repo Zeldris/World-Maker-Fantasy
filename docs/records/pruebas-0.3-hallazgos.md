@@ -12,8 +12,8 @@ verdad; la calidad narrativa no (las narraciones son del simulador).
 ## Estado y roadmap
 
 <!-- resumen: lo genera tools/qa/marca-hallazgo.py desde la tabla; no se edita a mano -->
-- **Pendientes** (15): P49, P66, P252, P262, P272, P310, P464, P466, P474, P476, P477, P478, P481,
-  P490, P492.
+- **Pendientes** (17): P49, P66, P252, P262, P272, P310, P464, P466, P474, P476, P477, P478, P481,
+  P490, P492, P503, P504.
 - **Pendientes de una decisión de la usuaria** (0): ninguno.
 - **Arreglados en parte** (15): P70, P131, P180, P243, P245, P253, P306, P414, P382, P429, P443,
   P451, P469, P470, P471.
@@ -559,3 +559,5 @@ verdad; la calidad narrativa no (las narraciones son del simulador).
 | P495 | Tanda L2 de la ronda local 3 (2026-11-20, mv-hondonada-hostiles, combate1v1:orco-enfurecido-hondonada, Ollama real), visto al revisar P485: en fase Ataque «Esquivar» sigue desactivada tras 45 s con 62 de energía (coste 5), así que no es la energía; y todas las acciones del combate se apagan mientras el narrador escribe. Por confirmar si Esquivar es solo de la fase de defensa (diseño) y si el apagado durante la narración debe avisar de por qué | no aplica: no es bug (tanda P495, 2026-11-20, Ollama real). Esquivar se usa en Ataque (77→72 de energía) y en Defensa; lo que se vio en L2 era `busy` mientras narraba (≈50-60 s): CombatPanel.tsx:874/:1084 apagan todo sin aviso propio en el panel, solo el HUD «El narrador escribe». Si el panel debe decir por qué, lo decide Álvaro |
 | P496 | Ronda local 3 L4 (2026-11-21, Ollama real, t13b2-ketg): en el prompt de dialogo_npc de Tirag (16:50:47), «Tu réplica anterior fue…» es la de Torgash (otro NPC): la guarda de repetición toma la última réplica sin mirar quién habló; en QA-526 una salida de Tirag dice «No soy Torgash Ketg» | arreglado (QA-526, replicaDe: la réplica anterior solo si la presenta ese NPC; test con rojo sin el arreglo). Falta jugarlo en la Deck |
 | P497 | QA-526 (2026-11-21, Deck, dialogo-casos.jsonl): con «En Clan Serhu manda Ulkha Ketg.» en la réplica, Torgash dice Ulkha pero le inventa sexo y cargo («mi hermano», «el Kort'ikar», «mi sucesor», «a él»): la línea no lleva título ni género. Propuesta: «manda la Terk'ikar Ulkha Ketg» (rol del líder) en verdadDeEscena, medido con los mismos casos | arreglado sin jugar (QA-526, 2026-11-21): lineaDeMando, «En Clan Serhu manda Ulkha Ketg, la Terk'ikar del Clan Serhu.» (cargo y artículo del género); Torgash 4/5 (queda 1/5 «mi hermano»), Tirag 5/5; por jugar en la Deck |
+| P503 | QA-556 (2026-12-26, Deck, Ollama real, hondonada-inicio): «mato al monstruo» falla la tirada (9+5 = 14 contra 15) y el narrador cuenta que el Aullador Rojo ya está muerto; en otra toma (4+5 = 9 contra 15) narra una herida en el costado con el HUD en Ileso 100. El texto contradice la tirada y el estado | pendiente |
+| P504 | QA-556 (2026-12-26, Deck): al acabar un turno con tirada, la vista del relato queda al final de la tarjeta, en el hueco vacío reservado a las consecuencias, y la tirada queda por encima, fuera de la vista; hay que subir con la rueda para leerla | pendiente |
